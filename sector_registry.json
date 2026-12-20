@@ -1,0 +1,87 @@
+{
+  "project": "Project Bombay City",
+  "version": "1.0",
+  "world_type": "single_connected_open_world",
+  "sectors": [
+    {
+      "id": "south_mumbai",
+      "name": "South Mumbai",
+      "areas": [
+        "Colaba",
+        "Fort",
+        "Marine Drive",
+        "Gateway of India"
+      ]
+    },
+    {
+      "id": "central_mumbai",
+      "name": "Central Mumbai",
+      "areas": [
+        "Dharavi",
+        "Dadar",
+        "Parel",
+        "Worli"
+      ]
+    },
+    {
+      "id": "western_mumbai",
+      "name": "Western Mumbai",
+      "areas": [
+        "Bandra",
+        "Andheri",
+        "Juhu",
+        "Versova"
+      ]
+    },
+    {
+      "id": "northern_mumbai",
+      "name": "Northern Mumbai",
+      "areas": [
+        "Borivali",
+        "Malad",
+        "Goregaon",
+        "Dahisar"
+      ]
+    },
+    {
+      "id": "eastern_mumbai",
+      "name": "Eastern Mumbai",
+      "areas": [
+        "Chembur",
+        "Ghatkopar",
+        "Mulund",
+        "Vikhroli"
+      ]
+    },
+    {
+      "id": "navi_mumbai",
+      "name": "Navi Mumbai",
+      "areas": [
+        "Vashi",
+        "Nerul",
+        "Belapur",
+        "Panvel"
+      ]
+    },
+    {
+      "id": "airport_industrial",
+      "name": "Airport and Industrial Zone",
+      "areas": [
+        "Airport",
+        "Mumbai Port",
+        "Industrial Estates",
+        "Warehouses"
+      ]
+    },
+    {
+      "id": "nature_coastal",
+      "name": "Nature and Coastal Zone",
+      "areas": [
+        "Beaches",
+        "Islands",
+        "Yeoor Hills",
+        "Sanjay Gandhi National Park"
+      ]
+    }
+  ]
+}
