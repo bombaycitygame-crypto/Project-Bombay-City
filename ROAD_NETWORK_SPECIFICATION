@@ -1,0 +1,220 @@
+
+# PROJECT BOMBAY CITY
+# ROAD NETWORK SPECIFICATION
+
+Version: 1.0
+Engine: Godot 4
+World: One continuous connected Mumbai-inspired open world
+
+## 1. CORE ROAD DESIGN
+
+- One connected road network across all world sectors.
+- Use one global coordinate system.
+- Roads must connect correctly at sector boundaries.
+- No isolated road sections or disconnected districts.
+- Support pedestrians, traffic and player vehicles.
+- Road dimensions must use metres.
+- Road geometry must be reusable and configurable.
+
+## 2. ROAD CATEGORIES
+
+### A. Residential Roads
+- Narrow Indian neighbourhood streets.
+- Closely packed houses on both sides.
+- Small internal lanes and dead ends where appropriate.
+- Space for pedestrians and motorcycles.
+
+### B. Market and Commercial Roads
+- Busy shopping streets.
+- Shops, restaurants and street vendors.
+- Parking and loading areas.
+- Pedestrian crossings and traffic control.
+
+### C. Main City Roads
+- Multi-lane roads.
+- Junctions and turning lanes.
+- Footpaths and streetlights.
+- Road signs and lane markings.
+
+### D. Highways and Expressways
+- Multiple traffic lanes.
+- Entry and exit ramps.
+- Interchanges.
+- Dividers and barriers.
+- Direction signs.
+- Connections between major districts.
+
+### E. Special Roads
+- Flyovers.
+- Bridges.
+- Coastal roads.
+- Industrial access roads.
+- Airport access roads.
+- Railway crossings.
+- Underpasses and tunnels.
+
+## 3. MUMBAI ROAD COVERAGE
+
+The network must support roads throughout:
+
+- South Mumbai.
+- Central Mumbai.
+- Western Mumbai.
+- Northern Mumbai.
+- Eastern Mumbai.
+- Navi Mumbai.
+- Coastal and industrial areas.
+
+Important destinations must be connected through the same world network.
+
+## 4. ROAD GEOMETRY
+
+Every road segment should define:
+
+- Unique road ID.
+- Start and end coordinates.
+- Road category.
+- Width.
+- Number of lanes.
+- Direction of travel.
+- Speed limit.
+- Connected road IDs.
+- Sidewalk availability.
+- Traffic rules.
+- Surface material.
+
+Use reusable road components rather than manually duplicating geometry.
+
+## 5. JUNCTIONS AND CONNECTIONS
+
+- Four-way intersections.
+- Three-way intersections.
+- Roundabouts.
+- T-junctions.
+- Highway interchanges.
+- Flyover connections.
+- Traffic signal placement.
+- Pedestrian crossings.
+- Correct collision and vehicle navigation.
+
+## 6. ROAD APPEARANCE
+
+- Realistic asphalt surfaces.
+- Road markings and lane separators.
+- Footpaths and kerbs.
+- Concrete dividers.
+- Potholes and repaired patches where appropriate.
+- Drainage covers.
+- Streetlights.
+- Road signs and destination boards.
+- Indian road atmosphere and details.
+
+## 7. TRAFFIC INTEGRATION
+
+- Cars, motorcycles and scooters.
+- Auto-rickshaws.
+- Buses and trucks.
+- Police and emergency vehicles.
+- Traffic signals and lane following.
+- Vehicle turning and braking.
+- Parking and roadside stopping.
+- Pedestrian crossings.
+- Traffic density settings.
+
+## 8. PEDESTRIAN INTEGRATION
+
+- Sidewalk navigation.
+- Safe road crossing.
+- Pedestrian signals.
+- NPC movement between buildings and destinations.
+- Avoid pedestrians walking through buildings or road barriers.
+
+## 9. PLAYER AND VEHICLE INTEGRATION
+
+- Danny can walk along roads and footpaths.
+- Danny can cross roads.
+- Player vehicles must follow road surfaces.
+- Vehicle entry and exit must work near suitable locations.
+- Camera must remain stable around roads and buildings.
+- Road collisions must not block valid movement.
+
+## 10. WORLD STREAMING
+
+- Load nearby road sections.
+- Unload distant unnecessary road details.
+- Preserve connections between loaded sectors.
+- Never create visible gaps during sector transitions.
+- Keep road IDs and connections consistent.
+- Avoid loading the entire world simultaneously.
+
+## 11. PERFORMANCE
+
+- Reuse road meshes and materials.
+- Use level of detail where useful.
+- Optimise collision shapes.
+- Avoid unnecessary physics calculations.
+- Support scalable graphics settings.
+- Keep Android memory and rendering limits in mind.
+- Provide higher quality settings for supported PCs.
+
+## 12. VALIDATION AND TESTING
+
+[ ] Validate road coordinates.
+[ ] Validate road widths.
+[ ] Validate lane directions.
+[ ] Validate junction connections.
+[ ] Validate sector-boundary connections.
+[ ] Check for overlapping roads.
+[ ] Check for disconnected roads.
+[ ] Check collision shapes.
+[ ] Test pedestrian navigation.
+[ ] Test vehicle navigation.
+[ ] Test player movement.
+[ ] Test road streaming.
+[ ] Test Android and Windows PC builds.
+
+## 13. IMPLEMENTATION ORDER
+
+PHASE A:
+Global road coordinates and road data model.
+
+PHASE B:
+Residential streets and main city roads.
+
+PHASE C:
+Junctions, intersections and traffic signals.
+
+PHASE D:
+Highways, flyovers, bridges and special roads.
+
+PHASE E:
+Pedestrian paths and vehicle navigation.
+
+PHASE F:
+Road materials, signs, lighting and environmental details.
+
+PHASE G:
+Sector connection validation and performance optimisation.
+
+## 14. ENGINEERING RULES
+
+Before writing road-generation code:
+
+1. Inspect the existing city.gd and sector_registry.json.
+2. Understand the current world dimensions and coordinates.
+3. Identify existing road-generation functionality.
+4. Do not duplicate existing systems.
+5. Design road data before generating road geometry.
+6. Keep road connections consistent across sectors.
+7. Use Godot 4 compatible code.
+8. Test each implementation before expanding.
+9. Document every changed file.
+10. Never claim untested road functionality is complete.
+
+## FINAL REQUIREMENT
+
+The entire Project Bombay City world must have a connected, believable Indian road network.
+
+A player must be able to travel between districts without encountering artificial map boundaries or disconnected road sections.
+
+PROJECT BOMBAY CITY — ONE CITY. ONE CONNECTED WORLD.
