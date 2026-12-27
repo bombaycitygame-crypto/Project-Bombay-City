@@ -570,8 +570,8 @@ func _create_small_cluster(
         var pos := Vector3(base.x, height * 0.5, base.y)
         body_transforms.append(_scaled_transform(pos, Vector3(width, height, depth)))
         body_colors.append(Color(0.66, 0.59, 0.49) if blue_roofs else Color(0.68, 0.66, 0.58))
-        small_roof_size := Vector3(width + 0.45, 0.30, depth + 0.45)
-        small_roof_pos := Vector3(base.x, height + 0.15, base.y)
+        var small_roof_size := Vector3(width + 0.45, 0.30, depth + 0.45)
+        var small_roof_pos := Vector3(base.x, height + 0.15, base.y)
         roof_transforms.append(_scaled_transform(small_roof_pos, small_roof_size))
         _append_box_faces(collision_faces, small_roof_pos, small_roof_size)
         if blue_roofs:
