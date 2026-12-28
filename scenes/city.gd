@@ -70,6 +70,7 @@ func build_world() -> void:
 
 var _building_count := 0
 var _small_structure_count := 0
+var _land_polygons: Array[PackedVector2Array] = []
 
 
 # -----------------------------------------------------------------------------
@@ -142,7 +143,7 @@ func _add_land_polygon(
     if indices.is_empty():
         push_warning("Could not triangulate land polygon: " + polygon_name)
         return
-
+    _land_polygons.append(points)
     var surface := SurfaceTool.new()
     surface.begin(Mesh.PRIMITIVE_TRIANGLES)
     var collision_faces := PackedVector3Array()
