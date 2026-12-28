@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func build_world() -> void:
     if has_node("GeneratedBombayWorld"):
-        return
+        reture
 
     _world_root = Node3D.new()
     _world_root.name = "GeneratedBombayWorld"
@@ -52,6 +52,7 @@ func build_world() -> void:
     _create_landmasses()
     _create_danny_starting_ground()
     _create_district_roads()
+    _create_district_grid_connectors()
     _create_interdistrict_roads_and_bridges()
     _create_district_buildings()
     _create_additional_small_structures()
