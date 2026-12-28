@@ -50,6 +50,7 @@ func build_world() -> void:
     _setup_evening_environment()
     _create_ocean()
     _create_landmasses()
+    _create_danny_starting_ground()
     _create_district_roads()
     _create_interdistrict_roads_and_bridges()
     _create_district_buildings()
@@ -1175,3 +1176,24 @@ func _orbit_camera(relative_motion: Vector2) -> void:
     )
     _camera_pivot.rotation.y = _camera_yaw
     _game_camera.rotation.x = _camera_pitch
+    
+func _create_danny_starting_ground() -> void:
+    var ground := StaticBody3D.new()
+    ground.name = "Danny_Starting_Ground"
+    ground.position = Vector3(0.0, -0.5, 0.0)
+    _world_root.add_child(ground)
+
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(200.0, 1.0, 200.0)
+    collision.shape = shape
+    ground.add_child(collision)
+
+    var visual := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(200.0, 1.0, 200.0)
+    visual.mesh = mesh
+    visual.material_override = _make_material(
+        Color(0.35, 0.38, 0.32), 1.0, 0.0
+    )
+    ground.add_child(visual)
