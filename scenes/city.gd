@@ -55,6 +55,7 @@ func build_world() -> void:
 	_create_landmasses()
 	_create_danny_starting_ground()
 	_create_district_roads()
+	_create_spawn_neighbourhood_roads()
 	_create_district_grid_connectors()
 	_create_interdistrict_roads_and_bridges()
 	_create_district_buildings()
@@ -67,8 +68,8 @@ func build_world() -> void:
 	_create_beaches_and_coastal_details()
 
 	print("PROJECT BOMBAY CITY: connected world blockout generated.")
-	print("Buildings placed: %d / %d" % [_building_count, BUILDING_TARGET])
-	print("Small structures placed: %d / %d" % [_small_structure_count, SMALL_STRUCTURE_TARGET])
+	print("Building placements: %d / %d target" % [_building_count, BUILDING_TARGET])
+	print("Small-structure placements: %d / %d target" % [_small_structure_count, SMALL_STRUCTURE_TARGET])
 	print("World design envelope: %.1f km x %.1f km = %.1f km2" % [WORLD_WIDTH / 1000.0, WORLD_DEPTH / 1000.0, WORLD_WIDTH * WORLD_DEPTH / 1000000.0])
 
 
@@ -209,14 +210,43 @@ func _create_district_roads() -> void:
 		var district_tag := str(spec["name"]).replace(" ", "_")
 
 		var x := min_x
+		var road_index := 0
 		while x <= max_x + 0.01:
-			_add_road_segment(_world_root, Vector2(x, min_z), Vector2(x, max_z), width, ROAD_Y, district_tag + "_North_South_Road", Color(0.105, 0.115, 0.125), false, false)
+			_add_road_segment(_world_root, Vector2(x, min_z), Vector2(x, max_z), width, ROAD_Y, district_tag + "_North_South_Road_" + str(road_index), Color(0.105, 0.115, 0.125), false, false)
 			x += spacing
+			road_index += 1
 
 		var z := min_z
+		road_index = 0
 		while z <= max_z + 0.01:
-			_add_road_segment(_world_root, Vector2(min_x, z), Vector2(max_x, z), width, ROAD_Y, district_tag + "_East_West_Road", Color(0.105, 0.115, 0.125), false, false)
+			_add_road_segment(_world_root, Vector2(min_x, z), Vector2(max_x, z), width, ROAD_Y, district_tag + "_East_West_Road_" + str(road_index), Color(0.105, 0.115, 0.125), false, false)
 			z += spacing
+			road_index += 1
+
+
+# A clear, visible street junction around Danny so the first playable view
+# immediately shows roads instead of an empty-looking starting patch.
+func _create_spawn_neighbourhood_roads() -> void:
+	_add_road_path(
+		"Danny_Central_Avenue_East_West",
+		PackedVector2Array([Vector2(-420.0, 0.0), Vector2(420.0, 0.0)]),
+		16.0, ROAD_Y, Color(0.075, 0.085, 0.095), true, false
+	)
+	_add_road_path(
+		"Danny_Central_Avenue_North_South",
+		PackedVector2Array([Vector2(0.0, -420.0), Vector2(0.0, 420.0)]),
+		16.0, ROAD_Y + 0.01, Color(0.075, 0.085, 0.095), true, false
+	)
+	_add_road_path(
+		"Danny_Central_Street_North",
+		PackedVector2Array([Vector2(-320.0, -150.0), Vector2(320.0, -150.0)]),
+		10.0, ROAD_Y, Color(0.11, 0.12, 0.13), false, false
+	)
+	_add_road_path(
+		"Danny_Central_Street_South",
+		PackedVector2Array([Vector2(-320.0, 150.0), Vector2(320.0, 150.0)]),
+		10.0, ROAD_Y, Color(0.11, 0.12, 0.13), false, false
+	)
 
 
 func _create_district_grid_connectors() -> void:
@@ -245,7 +275,16 @@ func _connect_district_grid_pair(first_name: String, second_name: String) -> voi
 	if start.distance_to(finish) < 1.0:
 		return
 	var road_name := "Grid_Link_" + first_name.replace(" ", "_") + "_to_" + second_name.replace(" ", "_")
-	_add_road_path(road_name, PackedVector2Array([start, finish]), 16.0, ROAD_Y, Color(0.085, 0.095, 0.105), true, false)
+	# Keep the connector orthogonal: it leaves the first real grid intersection
+	# along its street, turns once, then enters the second district on its street.
+	var corner := Vector2(finish.x, start.y)
+	var route := PackedVector2Array([start])
+	if start.distance_to(corner) >= 1.0 and corner.distance_to(finish) >= 1.0:
+		route.append(corner)
+	if route[route.size() - 1].distance_to(finish) >= 1.0:
+		route.append(finish)
+	if route.size() >= 2:
+		_add_road_path(road_name, route, 16.0, ROAD_Y, Color(0.085, 0.095, 0.105), true, false)
 
 
 func _district_spec_by_name(district_name: String) -> Dictionary:
@@ -330,7 +369,7 @@ func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: f
 
 	# Each road segment has matching visible geometry and a walkable/driveable collider.
 	var road_body := StaticBody3D.new()
-	road_body.name = road_name + "_Segment"
+	road_body.name = road_name + "_Segment_" + str(roundi(start.x)) + "_" + str(roundi(start.y)) + "_to_" + str(roundi(finish.x)) + "_" + str(roundi(finish.y))
 	road_body.position = Vector3(midpoint.x, height, midpoint.y)
 	road_body.rotation.y = yaw
 	parent.add_child(road_body)
@@ -831,22 +870,22 @@ func _setup_evening_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.45, 0.48, 0.62)
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_color = Color(0.62, 0.67, 0.73)
+	environment.ambient_light_energy = 0.78
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color(0.68, 0.43, 0.34)
-	environment.fog_depth_begin = 900.0
-	environment.fog_depth_end = 3000.0
+	environment.fog_light_color = Color(0.58, 0.67, 0.75)
+	environment.fog_depth_begin = 1800.0
+	environment.fog_depth_end = 5200.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_environment.environment = environment
 
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.055, 0.12, 0.28)
-	sky_material.sky_horizon_color = Color(0.95, 0.42, 0.22)
-	sky_material.ground_bottom_color = Color(0.10, 0.13, 0.18)
-	sky_material.ground_horizon_color = Color(0.55, 0.27, 0.20)
+	sky_material.sky_top_color = Color(0.12, 0.28, 0.50)
+	sky_material.sky_horizon_color = Color(0.58, 0.72, 0.82)
+	sky_material.ground_bottom_color = Color(0.16, 0.19, 0.22)
+	sky_material.ground_horizon_color = Color(0.48, 0.56, 0.62)
 	sky.sky_material = sky_material
 	environment.sky = sky
 	world_environment.environment = environment
@@ -858,9 +897,9 @@ func _setup_evening_environment() -> void:
 		sun = DirectionalLight3D.new()
 		sun.name = "Bombay_Evening_Sun"
 		_world_root.add_child(sun)
-	sun.rotation_degrees = Vector3(-24.0, -32.0, 0.0)
-	sun.light_color = Color(1.0, 0.63, 0.40)
-	sun.light_energy = 0.85
+	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun.light_color = Color(1.0, 0.94, 0.84)
+	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 
 
@@ -890,6 +929,7 @@ func _apply_camera_mode() -> void:
 	_game_camera.position = mode["offset"]
 	_camera_pitch = float(mode["pitch"])
 	_game_camera.rotation = Vector3(_camera_pitch, 0.0, 0.0)
+	_camera_pivot.rotation.y = _camera_yaw
 	_game_camera.fov = float(mode["fov"])
 	_game_camera.near = 0.10
 	_game_camera.far = 3000.0
@@ -920,7 +960,7 @@ func _orbit_camera(relative_motion: Vector2) -> void:
 	_camera_yaw -= relative_motion.x * 0.004
 	_camera_pitch = clampf(_camera_pitch - relative_motion.y * 0.003, deg_to_rad(-38.0), deg_to_rad(-5.0))
 	_camera_pivot.rotation.y = _camera_yaw
-	_game_camera.rotation.x = _camera_pitch
+	_game_camera.rotation = Vector3(_camera_pitch, 0.0, 0.0)
 
 
 # -----------------------------------------------------------------------------
