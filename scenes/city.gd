@@ -97,13 +97,13 @@ func _district_specs() -> Array[Dictionary]:
 # -----------------------------------------------------------------------------
 
 func _create_ocean() -> void:
-	# Keep sea water outside the main land envelope. The old full-map slab
-	# showed through polygon gaps and made the starting streets look flooded.
+	# Keep the water outside the full 12.5 km x 10 km land-envelope rectangle.
+	# Smaller coastal bays can be added later once the final shorelines are fixed.
 	var water_color := Color(0.025, 0.20, 0.30)
-	_add_water_patch("Arabian_Sea_West", Vector3(-6250.0, WATER_Y, 0.0), Vector3(2500.0, 0.35, WORLD_DEPTH), water_color)
-	_add_water_patch("Arabian_Sea_East", Vector3(6250.0, WATER_Y, 0.0), Vector3(2500.0, 0.35, WORLD_DEPTH), water_color)
-	_add_water_patch("Arabian_Sea_North", Vector3(0.0, WATER_Y, -5000.0), Vector3(10000.0, 0.35, 1500.0), water_color)
-	_add_water_patch("Arabian_Sea_South", Vector3(0.0, WATER_Y, 5000.0), Vector3(10000.0, 0.35, 1500.0), water_color)
+	_add_water_patch("Arabian_Sea_West", Vector3(-6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
+	_add_water_patch("Arabian_Sea_East", Vector3(6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
+	_add_water_patch("Arabian_Sea_North", Vector3(0.0, WATER_Y, -5500.0), Vector3(WORLD_WIDTH, 0.35, 1000.0), water_color)
+	_add_water_patch("Arabian_Sea_South", Vector3(0.0, WATER_Y, 5500.0), Vector3(WORLD_WIDTH, 0.35, 1000.0), water_color)
 
 
 func _add_water_patch(patch_name: String, position: Vector3, dimensions: Vector3, water_color: Color) -> void:
@@ -466,6 +466,9 @@ func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: f
 func _create_district_buildings() -> void:
 	for spec in _district_specs():
 		_create_one_district_buildings(spec)
+	print("Actual district building placements: %d / %d requested." % [_building_count, BUILDING_TARGET])
+	if _building_count < BUILDING_TARGET:
+		push_warning("Building target not reached. Expand lot areas or add more districts before claiming 7,000 buildings.")
 
 
 func _create_one_district_buildings(spec: Dictionary) -> void:
@@ -616,6 +619,9 @@ func _create_additional_small_structures() -> void:
 	_create_small_cluster("East_Market_Shops", Vector2(4700, 900), Vector2(520, 520), 350, 24.0, false)
 	_create_small_cluster("Port_Storage_Sheds", Vector2(4550, 2500), Vector2(700, 500), 250, 30.0, false)
 	_create_small_cluster("Forest_Ranger_Huts", Vector2(-4300, 3200), Vector2(1100, 850), 100, 75.0, false)
+	print("Actual additional small structures: %d / %d requested." % [_small_structure_count, SMALL_STRUCTURE_TARGET])
+	if _small_structure_count < SMALL_STRUCTURE_TARGET:
+		push_warning("Small-structure target not reached. More valid lots are needed; no structures were forced to overlap.")
 
 
 func _create_small_cluster(cluster_name: String, center: Vector2, size: Vector2, requested_count: int, spacing: float, blue_roofs: bool) -> void:
@@ -638,6 +644,8 @@ func _create_small_cluster(cluster_name: String, center: Vector2, size: Vector2,
 	var roof_colors: Array[Color] = []
 	var collision_faces := PackedVector3Array()
 	var placed := mini(requested_count, candidates.size())
+	if placed == 0:
+		push_warning("Small cluster %s has no valid placement cells." % cluster_name)
 	for i in range(placed):
 		var base := candidates[i]
 		var width := minf(_rng.randf_range(5.0, 11.0), spacing * 0.82)
