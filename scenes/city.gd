@@ -97,13 +97,23 @@ func _district_specs() -> Array[Dictionary]:
 # -----------------------------------------------------------------------------
 
 func _create_ocean() -> void:
+	# Keep sea water outside the main land envelope. The old full-map slab
+	# showed through polygon gaps and made the starting streets look flooded.
+	var water_color := Color(0.025, 0.20, 0.30)
+	_add_water_patch("Arabian_Sea_West", Vector3(-6250.0, WATER_Y, 0.0), Vector3(2500.0, 0.35, WORLD_DEPTH), water_color)
+	_add_water_patch("Arabian_Sea_East", Vector3(6250.0, WATER_Y, 0.0), Vector3(2500.0, 0.35, WORLD_DEPTH), water_color)
+	_add_water_patch("Arabian_Sea_North", Vector3(0.0, WATER_Y, -5000.0), Vector3(10000.0, 0.35, 1500.0), water_color)
+	_add_water_patch("Arabian_Sea_South", Vector3(0.0, WATER_Y, 5000.0), Vector3(10000.0, 0.35, 1500.0), water_color)
+
+
+func _add_water_patch(patch_name: String, position: Vector3, dimensions: Vector3, water_color: Color) -> void:
 	var ocean := MeshInstance3D.new()
-	ocean.name = "Arabian_Sea"
+	ocean.name = patch_name
 	var ocean_mesh := BoxMesh.new()
-	ocean_mesh.size = Vector3(WORLD_WIDTH, 0.35, WORLD_DEPTH)
+	ocean_mesh.size = dimensions
 	ocean.mesh = ocean_mesh
-	ocean.position = Vector3(0.0, WATER_Y, 0.0)
-	ocean.material_override = _make_material(Color(0.025, 0.20, 0.30), 0.22, 0.18)
+	ocean.position = position
+	ocean.material_override = _make_material(water_color, 0.22, 0.18)
 	_world_root.add_child(ocean)
 
 
@@ -260,6 +270,7 @@ func _create_district_grid_connectors() -> void:
 	_connect_district_grid_pair("East Mumbai", "Navi Mumbai")
 	_connect_district_grid_pair("Navi Mumbai", "Thane Extension")
 	_connect_district_grid_pair("South Mumbai", "East Mumbai")
+	_connect_district_grid_pair("North Mumbai", "Thane Extension")
 
 
 func _connect_district_grid_pair(first_name: String, second_name: String) -> void:
@@ -357,6 +368,32 @@ func _create_interdistrict_roads_and_bridges() -> void:
 func _add_road_path(road_name: String, points: PackedVector2Array, width: float, height: float, road_color: Color, add_marking: bool, is_bridge: bool = false) -> void:
 	for i in range(points.size() - 1):
 		_add_road_segment(_world_root, points[i], points[i + 1], width, height, road_name, road_color, add_marking, is_bridge)
+	# Add solid, collidable caps at turns and intersections to hide tiny gaps.
+	for point in points:
+		_add_road_junction_disc(road_name + "_Junction", point, width, height, road_color)
+
+
+func _add_road_junction_disc(road_name: String, point: Vector2, width: float, height: float, road_color: Color) -> void:
+	var junction_body := StaticBody3D.new()
+	junction_body.name = road_name + "_Surface"
+	junction_body.position = Vector3(point.x, height, point.y)
+	_world_root.add_child(junction_body)
+	var junction_mesh := CylinderMesh.new()
+	junction_mesh.top_radius = width * 0.5
+	junction_mesh.bottom_radius = width * 0.5
+	junction_mesh.height = 0.12
+	junction_mesh.radial_segments = 20
+	var junction_visual := MeshInstance3D.new()
+	junction_visual.name = "Road_Junction_Surface"
+	junction_visual.mesh = junction_mesh
+	junction_visual.material_override = _make_material(road_color, 0.96, 0.0)
+	junction_body.add_child(junction_visual)
+	var junction_collision := CollisionShape3D.new()
+	var junction_shape := CylinderShape3D.new()
+	junction_shape.radius = width * 0.5
+	junction_shape.height = 0.12
+	junction_collision.shape = junction_shape
+	junction_body.add_child(junction_collision)
 
 
 func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: float, height: float, road_name: String, road_color: Color, add_marking: bool, is_bridge: bool) -> void:
@@ -969,13 +1006,14 @@ func _orbit_camera(relative_motion: Vector2) -> void:
 # -----------------------------------------------------------------------------
 
 func _create_danny_starting_ground() -> void:
+	# Collision-only safety surface; all visible ground remains part of the map.
 	var ground := StaticBody3D.new()
 	ground.name = "Danny_Starting_Ground_Collision"
-	ground.position = Vector3(0.0, -0.5, 0.0)
+	ground.position = Vector3(0.0, -0.55, 0.0)
 	_world_root.add_child(ground)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(200.0, 1.0, 200.0)
+	shape.size = Vector3(920.0, 1.0, 920.0)
 	collision.shape = shape
 	ground.add_child(collision)
 
