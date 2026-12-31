@@ -6,6 +6,7 @@ extends Node3D
 # connected roads, district buildings, forest, airport, harbour and landmarks.
 # It is not a finished AAA asset set; replace blockout meshes with art assets later.
 
+const WORLD_BUILD_ID: String = "2026-12-31-CITY-FOUNDATION-01"
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const BUILDING_TARGET: int = 7000
@@ -51,12 +52,12 @@ func build_world() -> void:
 	add_child(_world_root)
 
 	_setup_evening_environment()
-	_create_ocean()
+	# Do not create ocean surfaces until the coastline is authored as a real
+	# boundary. This prevents any water plane appearing inside the city blockout.
 	_create_continuous_city_land_base()
 	_create_landmasses()
 	_create_danny_starting_ground()
 	_create_district_roads()
-	_create_spawn_neighbourhood_roads()
 	_create_district_grid_connectors()
 	_create_interdistrict_roads_and_bridges()
 	_create_district_buildings()
@@ -68,6 +69,7 @@ func build_world() -> void:
 	_create_civic_landmarks_and_special_districts()
 	_create_beaches_and_coastal_details()
 
+	print("PROJECT BOMBAY CITY BUILD: " + WORLD_BUILD_ID)
 	print("PROJECT BOMBAY CITY: connected world blockout generated.")
 	print("Building placements: %d / %d target" % [_building_count, BUILDING_TARGET])
 	print("Small-structure placements: %d / %d target" % [_small_structure_count, SMALL_STRUCTURE_TARGET])
@@ -85,7 +87,7 @@ func _district_specs() -> Array[Dictionary]:
 		{"name": "North Mumbai", "center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "count": 800, "spacing": 43.0, "road_spacing": 240.0, "road_width": 10.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 1, "floors_max": 7, "kind": "suburban"},
 		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 200, "spacing": 30.0, "road_spacing": 180.0, "road_width": 10.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
 		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 1500, "spacing": 25.0, "road_spacing": 150.0, "road_width": DHARAVI_ALLEY_WIDTH, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
-		{"name": "Central Mumbai", "center": Vector2(0, 500), "size": Vector2(1550, 1400), "count": 1100, "spacing": 38.0, "road_spacing": 240.0, "road_width": 11.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 13, "kind": "commercial"},
+		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 1100, "spacing": 36.0, "road_spacing": 360.0, "road_width": 12.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 13, "kind": "commercial"},
 		{"name": "South Mumbai", "center": Vector2(300, 3000), "size": Vector2(1600, 1450), "count": 800, "spacing": 43.0, "road_spacing": 250.0, "road_width": 12.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
 		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 900, "spacing": 43.0, "road_spacing": 250.0, "road_width": 11.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
 		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 600, "spacing": 46.0, "road_spacing": 260.0, "road_width": 11.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 14, "kind": "modern"},
@@ -98,14 +100,10 @@ func _district_specs() -> Array[Dictionary]:
 # -----------------------------------------------------------------------------
 
 func _create_ocean() -> void:
-	# Water is restricted to the outside of the playable land envelope.
-	# The continuous land base below fills every gap between district polygons,
-	# so no ocean surface can appear beneath streets, buildings or Danny.
-	var water_color := Color(0.025, 0.20, 0.30)
-	_add_water_patch("Arabian_Sea_West", Vector3(-6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
-	_add_water_patch("Arabian_Sea_East", Vector3(6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
-	_add_water_patch("Arabian_Sea_North", Vector3(0.0, WATER_Y, -5500.0), Vector3(WORLD_WIDTH, 0.35, 1000.0), water_color)
-	_add_water_patch("Arabian_Sea_South", Vector3(0.0, WATER_Y, 5500.0), Vector3(WORLD_WIDTH, 0.35, 1000.0), water_color)
+	# Intentionally disabled in the current blockout. The final sea must be
+	# generated from an authored shoreline polygon, never as an overlay below
+	# urban lots. Small authored lakes remain separate park/forest features.
+	return
 
 
 func _add_water_patch(patch_name: String, world_position: Vector3, dimensions: Vector3, water_color: Color) -> void:
@@ -120,12 +118,11 @@ func _add_water_patch(patch_name: String, world_position: Vector3, dimensions: V
 
 
 func _create_continuous_city_land_base() -> void:
-	# Engineering base slab: a continuous, collidable city ground plane across
-	# the complete 12.5 km x 10 km playable envelope. District terrain polygons
-	# and roads sit above it; gaps between polygons are never exposed as water.
+	# A single continuous, opaque, walkable ground plane spans the full city.
+	# District terrain polygons and streets are layered above this surface.
 	var land_body := StaticBody3D.new()
 	land_body.name = "Continuous_City_Land_Base"
-	land_body.position = Vector3(0.0, -0.55, 0.0)
+	land_body.position = Vector3(0.0, -0.51, 0.0)
 	_world_root.add_child(land_body)
 
 	var land_shape := BoxShape3D.new()
@@ -134,13 +131,14 @@ func _create_continuous_city_land_base() -> void:
 	land_collision.shape = land_shape
 	land_body.add_child(land_collision)
 
-	var land_mesh := BoxMesh.new()
-	land_mesh.size = Vector3(WORLD_WIDTH, 1.0, WORLD_DEPTH)
-	var land_visual := MeshInstance3D.new()
-	land_visual.name = "Continuous_City_Land_Visual"
-	land_visual.mesh = land_mesh
-	land_visual.material_override = _make_material(Color(0.30, 0.39, 0.27), 1.0, 0.0)
-	land_body.add_child(land_visual)
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(WORLD_WIDTH, WORLD_DEPTH)
+	var ground_visual := MeshInstance3D.new()
+	ground_visual.name = "Continuous_City_Ground_Visual"
+	ground_visual.mesh = ground_mesh
+	ground_visual.position = Vector3(0.0, 0.002, 0.0)
+	ground_visual.material_override = _make_material(Color(0.27, 0.34, 0.24), 1.0, 0.0)
+	_world_root.add_child(ground_visual)
 
 
 func _create_landmasses() -> void:
@@ -244,18 +242,25 @@ func _create_district_roads() -> void:
 		var min_z := center.y - size.y * 0.5
 		var max_z := center.y + size.y * 0.5
 		var district_tag := str(spec["name"]).replace(" ", "_")
+		var is_central := str(spec["name"]) == "Central Mumbai"
 
+		# Road grid and building lots share the same district origin and spacing.
+		# The two central avenues are widened and marked on the exact grid axes.
 		var x := min_x
 		var road_index := 0
 		while x <= max_x + 0.01:
-			_add_road_segment(_world_root, Vector2(x, min_z), Vector2(x, max_z), width, ROAD_Y, district_tag + "_North_South_Road_" + str(road_index), Color(0.105, 0.115, 0.125), false, false)
+			var primary_axis := is_central and absf(x) < 0.01
+			var segment_width := maxf(width, 22.0) if primary_axis else width
+			_add_road_segment(_world_root, Vector2(x, min_z), Vector2(x, max_z), segment_width, ROAD_Y, district_tag + "_North_South_Road_" + str(road_index), Color(0.075, 0.085, 0.095) if primary_axis else Color(0.105, 0.115, 0.125), primary_axis, false)
 			x += spacing
 			road_index += 1
 
 		var z := min_z
 		road_index = 0
 		while z <= max_z + 0.01:
-			_add_road_segment(_world_root, Vector2(min_x, z), Vector2(max_x, z), width, ROAD_Y, district_tag + "_East_West_Road_" + str(road_index), Color(0.105, 0.115, 0.125), false, false)
+			var primary_axis := is_central and absf(z) < 0.01
+			var segment_width := maxf(width, 22.0) if primary_axis else width
+			_add_road_segment(_world_root, Vector2(min_x, z), Vector2(max_x, z), segment_width, ROAD_Y, district_tag + "_East_West_Road_" + str(road_index), Color(0.075, 0.085, 0.095) if primary_axis else Color(0.105, 0.115, 0.125), primary_axis, false)
 			z += spacing
 			road_index += 1
 
@@ -611,7 +616,9 @@ func _near_local_road(x: float, z: float, center: Vector2, size: Vector2, road_s
 	var rem_z := fposmod(local_z, road_spacing)
 	var dx := minf(rem_x, road_spacing - rem_x)
 	var dz := minf(rem_z, road_spacing - rem_z)
-	return dx < road_width * 0.5 + 3.0 or dz < road_width * 0.5 + 3.0
+	# Include half the largest building footprint plus a clear pedestrian verge.
+	var lot_clearance := road_width * 0.5 + 18.0
+	return dx < lot_clearance or dz < lot_clearance
 
 
 func _near_major_road(x: float, z: float, clearance: float) -> bool:
