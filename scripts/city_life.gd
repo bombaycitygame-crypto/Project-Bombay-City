@@ -163,7 +163,7 @@ func _build_pedestrians() -> void:
 	]
 	for index in range(20):
 		var route_index := index % _pedestrian_routes.size()
-		var route := _pedestrian_routes[route_index]
+		var route := _ping_pong_route(_pedestrian_routes[route_index])
 		var npc := _make_pedestrian(index, shirt_palette[index % shirt_palette.size()])
 		add_child(npc)
 		_pedestrians.append({
@@ -224,6 +224,14 @@ func _update_agents(agents: Array[Dictionary], delta: float) -> void:
 		var direction: Vector3 = sample["direction"]
 		if direction.length_squared() > 0.001:
 			actor.rotation.y = atan2(direction.x, direction.z)
+
+
+func _ping_pong_route(source: PackedVector3Array) -> PackedVector3Array:
+	var result := source.duplicate()
+	if source.size() >= 2:
+		for index in range(source.size() - 2, -1, -1):
+			result.append(source[index])
+	return result
 
 
 func _route_length(route: PackedVector3Array) -> float:
