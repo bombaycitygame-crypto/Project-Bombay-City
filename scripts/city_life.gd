@@ -164,6 +164,8 @@ func _build_pedestrians() -> void:
 	for index in range(20):
 		var route_index := index % _pedestrian_routes.size()
 		var route := _ping_pong_route(_pedestrian_routes[route_index])
+		if index < _pedestrian_routes.size():
+			_build_sidewalk(route, index)
 		var npc := _make_pedestrian(index, shirt_palette[index % shirt_palette.size()])
 		add_child(npc)
 		_pedestrians.append({
@@ -173,6 +175,27 @@ func _build_pedestrians() -> void:
 			"speed": _rng.randf_range(1.0, 1.55),
 			"length": _route_length(route)
 		})
+
+
+func _build_sidewalk(route: PackedVector3Array, index: int) -> void:
+	# Give the pedestrian paths a visible pavement strip so they read as
+	# footpaths rather than NPCs wandering across the green terrain.
+	for segment_index in range(route.size() - 1):
+		var start := route[segment_index]
+		var finish := route[segment_index + 1]
+		var segment := finish - start
+		var segment_length := segment.length()
+		if segment_length < 1.0:
+			continue
+		var pavement := MeshInstance3D.new()
+		pavement.name = "Footpath_%02d_%02d" % [index, segment_index]
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(3.2, 0.12, segment_length + 0.8)
+		pavement.mesh = mesh
+		pavement.position = (start + finish) * 0.5 + Vector3(0.0, -0.10, 0.0)
+		pavement.rotation.y = atan2(segment.x, segment.z)
+		pavement.material_override = _material(Color(0.60, 0.59, 0.54), 0.94)
+		add_child(pavement)
 
 
 func _make_pedestrian(index: int, shirt_color: Color) -> Node3D:
