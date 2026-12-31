@@ -22,6 +22,7 @@ func _ready() -> void:
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(48.0)
+	print("Danny controls: persistent GTA-style steering, forward walking and fast sprint enabled.")
 
 
 func _physics_process(delta: float) -> void:
