@@ -99,7 +99,7 @@ func _build_traffic() -> void:
 		var route_length := _route_length(route)
 		var local_index := int(index / _vehicle_routes.size())
 		var distance := route_length * (float(local_index) + 0.35) / 3.0
-		var vehicle_type := vehicle_types[index % vehicle_types.size()]
+		var vehicle_type := vehicle_types[(route_index + local_index * 2) % vehicle_types.size()]
 		var vehicle_color := Color(0.88, 0.66, 0.12) if vehicle_type == "auto" else vehicle_colors[index % vehicle_colors.size()]
 		var vehicle := _make_vehicle(index, vehicle_color, vehicle_type)
 		add_child(vehicle)
@@ -169,14 +169,23 @@ func _make_vehicle(index: int, body_color: Color, vehicle_type: String) -> Node3
 	_add_vehicle_box(root, "Front_Bumper", Vector3(body_size.x * 0.88, 0.18, 0.20), Vector3(0.0, 0.42, body_size.z * 0.5), Color(0.18, 0.18, 0.18))
 	_add_vehicle_box(root, "Rear_Bumper", Vector3(body_size.x * 0.88, 0.18, 0.20), Vector3(0.0, 0.42, -body_size.z * 0.5), Color(0.18, 0.18, 0.18))
 
-	var wheel_z := body_size.z * 0.32
-	var wheel_y := 0.40 if vehicle_type != "bus" else 0.56
-	var wheel_x := body_size.x * 0.51
-	for side in [-1.0, 1.0]:
-		for axle in [-1.0, 1.0]:
-			_add_vehicle_wheel(root, Vector3(side * wheel_x, wheel_y, axle * wheel_z), 0.38 if vehicle_type != "bus" else 0.50)
+	var wheel_positions: Array[Vector3] = []
 	if vehicle_type == "auto":
-		_add_vehicle_wheel(root, Vector3(0.0, 0.38, body_size.z * 0.42), 0.34)
+		wheel_positions = [
+			Vector3(0.0, 0.38, 1.0),
+			Vector3(-0.68, 0.38, -0.70),
+			Vector3(0.68, 0.38, -0.70)
+		]
+	elif vehicle_type == "bus":
+		for side in [-1.0, 1.0]:
+			for axle in [-1.0, 0.0, 1.0]:
+				wheel_positions.append(Vector3(side * 1.42, 0.56, axle * 3.0))
+	else:
+		for side in [-1.0, 1.0]:
+			for axle in [-1.0, 1.0]:
+				wheel_positions.append(Vector3(side * body_size.x * 0.51, 0.40, axle * body_size.z * 0.32))
+	for wheel_position in wheel_positions:
+		_add_vehicle_wheel(root, wheel_position, 0.50 if vehicle_type == "bus" else 0.34 if vehicle_type == "auto" else 0.38)
 	elif vehicle_type == "bus":
 		for window_index in range(5):
 			var window_z := -2.5 + float(window_index) * 1.25
