@@ -216,21 +216,33 @@ func _build_pedestrians() -> void:
 	var shirt_palette: Array[Color] = [
 		Color(0.10, 0.34, 0.68), Color(0.72, 0.20, 0.12),
 		Color(0.17, 0.46, 0.28), Color(0.78, 0.62, 0.22),
-		Color(0.42, 0.22, 0.52), Color(0.72, 0.72, 0.68)
+		Color(0.42, 0.22, 0.52), Color(0.72, 0.72, 0.68),
+		Color(0.10, 0.43, 0.48), Color(0.62, 0.31, 0.16)
 	]
-	for index in range(20):
+	var skin_palette: Array[Color] = [
+		Color(0.50, 0.30, 0.20), Color(0.62, 0.39, 0.25),
+		Color(0.72, 0.48, 0.32), Color(0.42, 0.25, 0.17)
+	]
+	for index in range(30):
 		var route_index := index % _pedestrian_routes.size()
 		var route := _ping_pong_route(_pedestrian_routes[route_index])
 		if index < _pedestrian_routes.size():
 			_build_sidewalk(route, index)
-		var npc := _make_pedestrian(index, shirt_palette[index % shirt_palette.size()])
+		var is_woman := index % 3 == 1
+		var npc := _make_pedestrian(
+			index,
+			shirt_palette[index % shirt_palette.size()],
+			skin_palette[index % skin_palette.size()],
+			is_woman
+		)
 		add_child(npc)
 		_pedestrians.append({
 			"node": npc,
 			"route": route,
 			"distance": _rng.randf_range(0.0, _route_length(route)),
-			"speed": _rng.randf_range(1.0, 1.55),
-			"length": _route_length(route)
+			"speed": _rng.randf_range(1.0, 1.65),
+			"length": _route_length(route),
+			"gait_phase": _rng.randf_range(0.0, TAU)
 		})
 
 
@@ -255,10 +267,11 @@ func _build_sidewalk(route: PackedVector3Array, index: int) -> void:
 		add_child(pavement)
 
 
-func _make_pedestrian(index: int, shirt_color: Color) -> Node3D:
+func _make_pedestrian(index: int, shirt_color: Color, skin_color: Color, is_woman: bool) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Pedestrian_%02d" % index
 	root.add_to_group("city_pedestrians")
+	root.scale = Vector3.ONE * _rng.randf_range(0.92, 1.08)
 
 	var torso := MeshInstance3D.new()
 	var torso_mesh := CapsuleMesh.new()
@@ -269,17 +282,55 @@ func _make_pedestrian(index: int, shirt_color: Color) -> Node3D:
 	torso.material_override = _material(shirt_color, 0.9)
 	root.add_child(torso)
 
+	if is_woman:
+		var kurta := MeshInstance3D.new()
+		var kurta_mesh := CapsuleMesh.new()
+		kurta_mesh.radius = 0.25
+		kurta_mesh.height = 1.08
+		kurta.mesh = kurta_mesh
+		kurta.position.y = 0.72
+		kurta.material_override = _material(Color(0.70, 0.32, 0.18) if index % 2 == 0 else Color(0.26, 0.37, 0.64), 0.94)
+		root.add_child(kurta)
+		var dupatta := MeshInstance3D.new()
+		var dupatta_mesh := BoxMesh.new()
+		dupatta_mesh.size = Vector3(0.16, 0.82, 0.07)
+		dupatta.mesh = dupatta_mesh
+		dupatta.position = Vector3(0.20, 0.98, 0.23)
+		dupatta.material_override = _material(Color(0.89, 0.68, 0.30), 0.9)
+		root.add_child(dupatta)
+
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.15
 	head_mesh.height = 0.30
 	head.mesh = head_mesh
 	head.position.y = 1.48
-	head.material_override = _material(Color(0.58, 0.36, 0.24), 0.92)
+	head.material_override = _material(skin_color, 0.92)
 	root.add_child(head)
 
+	if index % 4 == 0:
+		var hair := MeshInstance3D.new()
+		var hair_mesh := SphereMesh.new()
+		hair_mesh.radius = 0.155
+		hair_mesh.height = 0.18
+		hair.mesh = hair_mesh
+		hair.position = Vector3(0.0, 1.59, -0.025)
+		hair.material_override = _material(Color(0.08, 0.065, 0.055), 0.98)
+		root.add_child(hair)
+
 	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		arm.name = "LeftArm" if side < 0.0 else "RightArm"
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.075
+		arm_mesh.height = 0.68
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.30, 0.91, 0.0)
+		arm.material_override = _material(skin_color, 0.94)
+		root.add_child(arm)
+
 		var leg := MeshInstance3D.new()
+		leg.name = "LeftLeg" if side < 0.0 else "RightLeg"
 		var leg_mesh := CapsuleMesh.new()
 		leg_mesh.radius = 0.09
 		leg_mesh.height = 0.62
@@ -288,6 +339,15 @@ func _make_pedestrian(index: int, shirt_color: Color) -> Node3D:
 		leg.material_override = _material(Color(0.10, 0.12, 0.16), 0.94)
 		root.add_child(leg)
 
+	if index % 5 == 0:
+		var backpack := MeshInstance3D.new()
+		var pack_mesh := BoxMesh.new()
+		pack_mesh.size = Vector3(0.38, 0.48, 0.20)
+		backpack.mesh = pack_mesh
+		backpack.position = Vector3(0.0, 0.95, -0.24)
+		backpack.material_override = _material(Color(0.18, 0.17, 0.14), 0.95)
+		root.add_child(backpack)
+
 	return root
 
 
@@ -295,15 +355,42 @@ func _update_agents(agents: Array[Dictionary], delta: float) -> void:
 	for agent in agents:
 		var route: PackedVector3Array = agent["route"]
 		var route_length: float = float(agent["length"])
-		var distance: float = float(agent["distance"]) + float(agent["speed"]) * delta
-		distance = fposmod(distance, route_length)
-		agent["distance"] = distance
-		var sample := _sample_route(route, distance)
 		var actor := agent["node"] as Node3D
-		actor.position = sample["position"]
+		var next_distance := fposmod(float(agent["distance"]) + float(agent["speed"]) * delta, route_length)
+		var sample := _sample_route(route, next_distance)
 		var direction: Vector3 = sample["direction"]
+		var target_position: Vector3 = sample["position"]
+
+		if actor.is_in_group("city_traffic"):
+			var lane_offset: float = float(agent.get("lane_offset", 0.0))
+			var lane_side := Vector3(-direction.z, 0.0, direction.x).normalized()
+			target_position += lane_side * lane_offset
+			# Basic player-awareness: traffic eases to a stop near Danny instead
+			# of driving directly through the playable character.
+			if is_instance_valid(_player) and target_position.distance_to(_player.global_position) < 7.0:
+				continue
+
+		agent["distance"] = next_distance
+		actor.position = target_position
 		if direction.length_squared() > 0.001:
-			actor.rotation.y = atan2(direction.x, direction.z)
+			var desired_yaw := atan2(direction.x, direction.z)
+			actor.rotation.y = lerp_angle(actor.rotation.y, desired_yaw, minf(1.0, delta * 5.0))
+
+		if actor.is_in_group("city_pedestrians"):
+			var phase := next_distance * 0.72 + float(agent.get("gait_phase", 0.0))
+			var stride := sin(phase) * 0.42
+			var left_leg := actor.get_node_or_null("LeftLeg") as Node3D
+			var right_leg := actor.get_node_or_null("RightLeg") as Node3D
+			var left_arm := actor.get_node_or_null("LeftArm") as Node3D
+			var right_arm := actor.get_node_or_null("RightArm") as Node3D
+			if left_leg != null:
+				left_leg.rotation.x = stride
+			if right_leg != null:
+				right_leg.rotation.x = -stride
+			if left_arm != null:
+				left_arm.rotation.x = -stride * 0.72
+			if right_arm != null:
+				right_arm.rotation.x = stride * 0.72
 
 
 func _ping_pong_route(source: PackedVector3Array) -> PackedVector3Array:
