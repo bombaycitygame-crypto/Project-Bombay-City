@@ -1,65 +1,63 @@
-# Project Bombay City — Mumbai streetscape development build
+# Project Bombay City — GTA-style controls and Mumbai living-city build
 
-Safe test branch: `fix/connected-world-v2-2`
+**Safe test branch:** `fix/connected-world-v2-2`
 
 - Branch: https://github.com/bombaycitygame-crypto/Project-Bombay-City/tree/fix/connected-world-v2-2
 - Pull request: https://github.com/bombaycitygame-crypto/Project-Bombay-City/pull/1
+- Build identifier: `2026-12-31-CITY-V4-MUMBAI-LIFE-01`
 
-## Build identifier
+This is a low-poly procedural development build. It improves the current city blockout and gameplay systems; it is not yet the finished high-detail reference-map art build.
 
-`2026-12-31-CITY-V3-INDIAN-STREETS-01`
+## What's included in V4
 
-This is a low-poly procedural game-world development build. It is a substantial streetscape and district pass, not the finished photorealistic world in the concept reference.
+### Danny — persistent GTA-style on-foot steering
+- Up / W: walk forward in the direction Danny is facing.
+- Down / S: walk backward.
+- Left / A: turn left while continuing to walk forward in a curved path.
+- Right / D: turn right while continuing to walk forward in a curved path.
+- Releasing left or right keeps Danny's new facing direction. Press Up afterwards to walk straight in that direction.
+- Shift: sprint. Default walk speed is 8 m/s and sprint speed is 16 m/s.
+- Procedural arm and leg swing is tied to movement speed.
+- The third-person camera is parented to Danny's body, so it follows his retained heading. Mouse drag still orbits the camera.
 
-## Included in this pass
+### Mumbai road traffic
+- 42 moving vehicles are spread over the existing seven route loops.
+- The mix includes cars, auto-rickshaws, motorcycles, delivery vehicles and buses.
+- Vehicles use two lane offsets on their routes.
+- Each vehicle has its own length and current speed.
+- Drivers check the next vehicle ahead in the same route and lane, then brake and hold a bumper gap of about one metre. The gap includes vehicle lengths, so a bus and a car do not use the same centre-to-centre spacing.
+- Traffic eases to a stop near Danny instead of driving directly through him.
 
-### City blocks and roads
-- District road spacing has been tightened to create smaller local streets inside the wider inter-district highway and connector network.
-- Building lots are generated inside road-bounded blocks, with measured front setbacks so houses and shops sit much closer to the street without being placed on the carriageway.
-- Wider road surfaces now have broader concrete footpaths; central playable intersections have zebra crossings and stop bars.
-- Existing 12.5 km × 10 km world foundation and no-water-under-city rule remain in place.
+### Pedestrians
+- Increased the central and district walking population from 30 to 60.
+- Pedestrians retain varied Indian clothing colours and use simple arm/leg walking animation.
+- Pedestrian paths continue to use the existing street and market routes.
 
-### Indian buildings and neighbourhood identity
-- Facades now include side-facing windows as well as street-facing windows, so buildings read as complete structures from different camera angles.
-- Rooftop water tanks, shopfront fascia, awnings and parapets provide more Indian urban character.
-- South Mumbai receives heritage cornices and pilasters.
-- Navi Mumbai receives modern glass facade bands.
-- East Mumbai receives industrial loading bays.
-- Dharavi retains its dense small-building and blue-roof identity.
-- District gateway signboards identify West, North, Film City, Dharavi, Central, South, East, Navi Mumbai and Thane.
-
-### Street environment
-- Electricity poles, crossbars and overhead cables in Central Mumbai and Dharavi.
-- Streetlights, roadside trees and small pocket-green rows.
-- Cutting-chai, vada-pav, fruit, cafe and street-food kiosks.
-- Parked scooters and motorcycles.
-- Bus shelters.
-- Zebra crossings and junction stop bars.
-
-### Indian traffic and pedestrians
-- 21 moving traffic vehicles distributed across the current routes: cars, auto-rickshaw-style three-wheelers, motorcycles, delivery vehicles and buses.
-- Lane offsets keep vehicles away from the road centre where the route has width.
-- Basic player-awareness stops a vehicle close to Danny rather than driving through him.
-- 30 pedestrian characters with varied clothing colours and body scale, arm/leg walking animation, and routes across the current central, shopping and Dharavi footpath lanes.
-
-### GPS / map
-- The top-right compact GPS follows Danny.
-- The full-screen map now draws fine local street grids inside district footprints as well as major connectors and district labels.
-- Tap the minimap or press `M` to open; tap or press `Esc` to close.
+### Roads, utilities and landmarks
+- Dharavi utility poles are offset from cross-street centre lines to keep poles away from junctions.
+- Existing central power lines, street lights, kiosks, parked two-wheelers, bus stops and zebra crossings remain.
+- Six reserved city blocks now host larger commercial destinations across West, Central, South, Navi Mumbai and Thane, plus an East Mumbai manufacturing and dispatch complex.
+- Random building lots are excluded from the reserved landmark footprints so the larger buildings are not intentionally placed on top of one another.
 
 ## Download and test this exact build
 
-1. Open the branch URL above.
-2. Confirm the branch selector says `fix/connected-world-v2-2`.
-3. Click **Code → Download ZIP**.
-4. Extract it into a new folder. Keep the old project folder as a backup.
-5. In Godot 4.4, choose **Import** and select the extracted folder's `project.godot`.
-6. Press **F5**.
-7. In the **Output** panel, confirm it prints `2026-12-31-CITY-V3-INDIAN-STREETS-01`.
-8. Walk around Central Mumbai and confirm there are smaller roads, closer building frontages, footpaths, kiosks, poles/wires, streetlights and road crossings.
-9. Visit the Dharavi area and check the narrow grid, blue roofs, overhead lines and pedestrian paths.
-10. Check moving cars, auto-rickshaws, motorcycles, delivery vehicles, buses and pedestrians.
-11. Open the GPS full map and confirm fine local streets appear in the districts.
-12. Review **Debugger → Errors** after the scene loads.
+1. Open the branch URL above and confirm the branch selector says `fix/connected-world-v2-2`.
+2. Choose **Code → Download ZIP**.
+3. Extract the ZIP into a fresh folder. Keep your previous project folder as a backup.
+4. Open Godot 4.4 and choose **Import**.
+5. Select the new folder's `project.godot`, then import and edit.
+6. Press **F5** to run the project.
+7. In Output, confirm it prints `PROJECT BOMBAY CITY BUILD: 2026-12-31-CITY-V4-MUMBAI-LIFE-01`, and the Danny controls startup message.
+8. Test Up, Left, Right and Up+Left / Up+Right. Danny should keep the new heading after you release the turn key. Shift should sprint.
+9. Watch traffic on a straight road and near Danny. Confirm cars in the same lane slow down behind a stopped vehicle instead of occupying the same position.
+10. Check the Dharavi and Central Mumbai power poles from ground level. They should sit outside the road surface.
+11. Explore the commercial destinations and the East Mumbai factory/warehouse cluster.
+12. Check the increased pedestrian population and the minimap / full GPS.
 
-The repository edits are committed, but this exact build has not yet been executed in Godot on the project owner's laptop. The full authored coastline, high-detail building assets, collision-enabled traffic AI, enterable interiors, mission systems, mobile HUD controls and world streaming are still future development work. Do not merge PR #1 into `main` until this exact build is run and reviewed.
+## Verification status and known limits
+
+The changed GitHub files and their references have been checked for consistency. A local Godot executable is not available to this editing session, so this V4 source has **not** been parsed or run in Godot 4.4 here. Do not treat it as a zero-error certified build until the project owner's Godot test completes.
+
+The current traffic is route-following blockout AI, not full junction-aware traffic simulation. Vehicle mesh collision bodies, traffic lights / signal phases, pedestrian avoidance at crossings, mobile touch controls, imported high-detail art, interiors, missions, coastline shaping and world streaming remain later engineering work.
+
+Do not merge PR #1 into `main` until this exact V4 build has been tested and reviewed.
