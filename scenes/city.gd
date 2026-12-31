@@ -6,7 +6,7 @@ extends Node3D
 # connected roads, district buildings, forest, airport, harbour and landmarks.
 # It is not a finished AAA asset set; replace blockout meshes with art assets later.
 
-const WORLD_BUILD_ID: String = "2026-12-31-CITY-V3-INDIAN-STREETS-01"
+const WORLD_BUILD_ID: String = "2026-12-31-CITY-V4-MUMBAI-LIFE-01"
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const BUILDING_TARGET: int = 7000
