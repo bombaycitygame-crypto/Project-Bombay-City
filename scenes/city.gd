@@ -533,7 +533,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	var min_z := center.y - size.y * 0.5
 	var max_x := center.x + size.x * 0.5
 	var max_z := center.y + size.y * 0.5
-	var setback := maxf(road_width * 0.5 + 4.0, 32.0 if str(spec["name"]) != "Dharavi" else 7.0)
+	var setback := maxf(road_width * 0.5 + 4.0, 32.0 if str(spec["name"]) != "Dharavi" else 12.0)
 	var candidates: Array[Vector2] = []
 
 	# Build lots inside each road-bounded city block. Lot centres are inset
