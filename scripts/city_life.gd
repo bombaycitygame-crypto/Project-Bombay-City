@@ -186,7 +186,7 @@ func _make_vehicle(index: int, body_color: Color, vehicle_type: String) -> Node3
 				wheel_positions.append(Vector3(side * body_size.x * 0.51, 0.40, axle * body_size.z * 0.32))
 	for wheel_position in wheel_positions:
 		_add_vehicle_wheel(root, wheel_position, 0.50 if vehicle_type == "bus" else 0.34 if vehicle_type == "auto" else 0.38)
-	elif vehicle_type == "bus":
+	if vehicle_type == "bus":
 		for window_index in range(5):
 			var window_z := -2.5 + float(window_index) * 1.25
 			for side in [-1.0, 1.0]:
