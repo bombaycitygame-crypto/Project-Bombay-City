@@ -53,10 +53,10 @@ func _create_dharavi_power_network() -> void:
 	# Dense low-voltage overhead lines along the narrow Dharavi lanes.
 	for lane_index in range(5):
 		var x := -2325.0 + float(lane_index) * 150.0
-		var previous := Vector3(x + 8.0, 0.0, -930.0)
+		var previous := Vector3(x + 3.5, 0.0, -930.0)
 		for pole_index in range(6):
 			var z := -930.0 + float(pole_index) * 145.0
-			var position := Vector3(x + 8.0, 0.0, z)
+			var position := Vector3(x + 3.5, 0.0, z)
 			_add_utility_pole("Dharavi_Utility_Pole_%02d_%02d" % [lane_index, pole_index], position, 6.2, true)
 			if pole_index > 0:
 				_add_wire(previous + Vector3(0, 5.65, 0), position + Vector3(0, 5.65, 0), Color(0.09, 0.10, 0.11))
