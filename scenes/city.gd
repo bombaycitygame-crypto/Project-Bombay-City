@@ -44,21 +44,8 @@ func _ready() -> void:
 	call_deferred("_configure_existing_player_camera")
 
 
-func _process(delta: float) -> void:
-	if not is_instance_valid(_player_body):
-		var scene_root := get_tree().current_scene
-		if scene_root != null:
-			_player_body = scene_root.find_child("Danny", true, false) as CharacterBody3D
-	if _camera_dragging or not is_instance_valid(_player_body) or not is_instance_valid(_camera_pivot):
-		return
-	var horizontal_velocity := Vector2(_player_body.velocity.x, _player_body.velocity.z)
-	if horizontal_velocity.length() > 0.65:
-		# Keep the camera behind Danny's actual travel direction. Sideways
-		# movement therefore turns the follow camera around him naturally.
-		var desired_yaw := atan2(-horizontal_velocity.x, -horizontal_velocity.y)
-		_camera_yaw = lerp_angle(_camera_yaw, desired_yaw, minf(1.0, delta * 2.6))
-		_camera_pivot.rotation.y = _camera_yaw
-
+# CameraPivot is a child of Danny, so it follows his retained heading.
+# Mouse drag remains a local orbit around Danny in _unhandled_input.
 
 func build_world() -> void:
 	if has_node("GeneratedBombayWorld"):
@@ -346,6 +333,25 @@ func _connect_district_grid_pair(first_name: String, second_name: String) -> voi
 		_add_road_path(road_name, route, 16.0, ROAD_Y, Color(0.085, 0.095, 0.105), true, false)
 
 
+func _is_reserved_civic_lot(x: float, z: float) -> bool:
+	# Keep dedicated commercial and industrial landmarks free of random lot
+	# placement so the large destinations have clear footprints and access.
+	var reserved_areas: Array[Dictionary] = [
+		{"center": Vector2(-4200.0, -1185.0), "half": Vector2(54.0, 44.0)},
+		{"center": Vector2(1020.0, 1020.0), "half": Vector2(58.0, 48.0)},
+		{"center": Vector2(345.0, 2470.0), "half": Vector2(52.0, 42.0)},
+		{"center": Vector2(4450.0, 100.0), "half": Vector2(62.0, 48.0)},
+		{"center": Vector2(4885.0, -1935.0), "half": Vector2(56.0, 46.0)},
+		{"center": Vector2(3110.0, -3185.0), "half": Vector2(52.0, 42.0)}
+	]
+	for area in reserved_areas:
+		var area_center: Vector2 = area["center"]
+		var half_size: Vector2 = area["half"]
+		if absf(x - area_center.x) <= half_size.x and absf(z - area_center.y) <= half_size.y:
+			return true
+	return false
+
+
 func _district_spec_by_name(district_name: String) -> Dictionary:
 	for spec in _district_specs():
 		if str(spec["name"]) == district_name:
@@ -562,6 +568,8 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 					var x := block_start_x + setback + float(column) * lot_step_x
 					var z := block_start_z + setback + float(row) * lot_step_z
 					if _near_local_road(x, z, center, size, road_spacing, road_width):
+						continue
+					if _is_reserved_civic_lot(x, z):
 						continue
 					# Preserve a slim service verge beside expressways while
 					# allowing normal urban buildings to front smaller streets.
@@ -1044,7 +1052,7 @@ func _create_civic_landmarks_and_special_districts() -> void:
 	_add_special_solid(special_root, "Bombay_City_Hospital", Vector3(650, 0.0, 900), Vector3(100, 30, 78), Color(0.83, 0.84, 0.80))
 	_add_special_solid(special_root, "Central_Police_Station", Vector3(-650, 0.0, 900), Vector3(72, 18, 58), Color(0.62, 0.69, 0.73))
 	_add_special_solid(special_root, "Central_School_College", Vector3(-650, 0.0, 150), Vector3(100, 16, 70), Color(0.80, 0.72, 0.57))
-	_add_special_solid(special_root, "Central_City_Mall", Vector3(1000, 0.0, 1100), Vector3(125, 30, 100), Color(0.63, 0.69, 0.72))
+	# Commercial destinations are created below in reserved city blocks.
 	_add_special_solid(special_root, "Gateway_Landmark_Left_Pillar", Vector3(650, 0.0, 4100), Vector3(9, 34, 10), Color(0.70, 0.59, 0.43))
 	_add_special_solid(special_root, "Gateway_Landmark_Right_Pillar", Vector3(690, 0.0, 4100), Vector3(9, 34, 10), Color(0.70, 0.59, 0.43))
 	_add_special_solid(special_root, "Gateway_Landmark_Arch", Vector3(670, 31.0, 4100), Vector3(55, 6, 12), Color(0.73, 0.62, 0.47))
@@ -1064,6 +1072,45 @@ func _create_civic_landmarks_and_special_districts() -> void:
 	_add_emissive_sign(special_root, "Central_Market_Sign", Vector3(1000, 12.0, 1152), Vector3(35, 3, 0.35), Color(1.0, 0.55, 0.15))
 	_add_flat_ellipsoid(special_root, "Central_City_Park_Pond", Vector3(1300, 0.06, 1450), Vector3(110, 0.08, 70), Color(0.06, 0.30, 0.39))
 	_add_box_visual(special_root, "Central_City_Park_Green", Vector3(260, 0.10, 190), Vector3(1300, 0.02, 1450), Color(0.12, 0.34, 0.15))
+	_create_commercial_landmarks(special_root)
+
+
+func _create_commercial_landmarks(parent: Node3D) -> void:
+	# These large complexes occupy reserved blocks in the district grids.
+	# They add recognisable city destinations instead of repeating house-sized
+	# blocks across every neighbourhood.
+	_create_shopping_complex(parent, "West_Mumbai_Shopping_Mall", Vector2(-4200.0, -1185.0), Vector2(100.0, 82.0), 7, Color(0.88, 0.36, 0.18))
+	_create_shopping_complex(parent, "Central_Mumbai_Mega_Mall", Vector2(1020.0, 1020.0), Vector2(108.0, 88.0), 8, Color(0.95, 0.64, 0.18))
+	_create_shopping_complex(parent, "South_Mumbai_Heritage_Arcade", Vector2(345.0, 2470.0), Vector2(94.0, 78.0), 5, Color(0.72, 0.48, 0.26))
+	_create_shopping_complex(parent, "Navi_Mumbai_City_Centre", Vector2(4885.0, -1935.0), Vector2(102.0, 84.0), 8, Color(0.20, 0.65, 0.78))
+	_create_shopping_complex(parent, "Thane_Regional_Mall", Vector2(3110.0, -3185.0), Vector2(92.0, 76.0), 6, Color(0.30, 0.67, 0.46))
+
+	# A real industrial cluster: production hall, dispatch warehouse,
+	# loading docks and two exhaust stacks, grouped in East Mumbai.
+	var factory_center := Vector2(4450.0, 100.0)
+	_add_special_solid(parent, "East_Mumbai_Manufacturing_Plant", Vector3(factory_center.x, 0.0, factory_center.y), Vector3(112.0, 24.0, 82.0), Color(0.48, 0.52, 0.50))
+	_add_special_solid(parent, "East_Mumbai_Dispatch_Warehouse", Vector3(factory_center.x + 88.0, 0.0, factory_center.y + 4.0), Vector3(54.0, 15.0, 58.0), Color(0.58, 0.57, 0.51))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_A", Vector3(factory_center.x - 38.0, 0.0, factory_center.y - 34.0), Vector3(7.0, 38.0, 7.0), Color(0.39, 0.42, 0.41))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_B", Vector3(factory_center.x - 20.0, 0.0, factory_center.y - 34.0), Vector3(7.0, 31.0, 7.0), Color(0.43, 0.44, 0.41))
+	_add_box_visual(parent, "East_Factory_Loading_Bay_Red", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 20.0, 6.0, factory_center.y + 41.3), Color(0.68, 0.22, 0.13))
+	_add_box_visual(parent, "East_Factory_Loading_Bay_Blue", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 55.0, 6.0, factory_center.y + 41.3), Color(0.16, 0.34, 0.53))
+
+
+func _create_shopping_complex(parent: Node3D, complex_name: String, center: Vector2, footprint: Vector2, floors: int, sign_color: Color) -> void:
+	var building_height := float(floors) * 3.8
+	var base_color := Color(0.56, 0.61, 0.63) if floors >= 7 else Color(0.69, 0.61, 0.50)
+	_add_special_solid(parent, complex_name + "_Main_Building", Vector3(center.x, 0.0, center.y), Vector3(footprint.x, building_height, footprint.y), base_color)
+
+	# Layered glass frontage and horizontal floor bands make these read as
+	# shopping destinations rather than one unbroken rectangular block.
+	_add_box_visual(parent, complex_name + "_Glass_Front", Vector3(footprint.x * 0.82, building_height * 0.60, 0.42), Vector3(center.x, building_height * 0.55, center.y + footprint.y * 0.5 + 0.25), Color(0.12, 0.28, 0.36))
+	_add_box_visual(parent, complex_name + "_Lower_Shopfront", Vector3(footprint.x * 0.88, 3.2, 0.48), Vector3(center.x, 2.0, center.y + footprint.y * 0.5 + 0.30), Color(0.20, 0.30, 0.34))
+	_add_box_visual(parent, complex_name + "_Roof_Parapet", Vector3(footprint.x + 1.2, 1.2, footprint.y + 1.2), Vector3(center.x, building_height + 0.6, center.y), Color(0.39, 0.43, 0.45))
+	_add_emissive_sign(parent, complex_name + "_Main_Sign", Vector3(center.x, building_height - 2.0, center.y + footprint.y * 0.5 + 0.56), Vector3(footprint.x * 0.58, 1.9, 0.22), sign_color)
+
+	# Two shorter retail wings create a visible forecourt composition.
+	_add_special_solid(parent, complex_name + "_Retail_Wing_Left", Vector3(center.x - footprint.x * 0.30, 0.0, center.y + footprint.y * 0.68), Vector3(footprint.x * 0.28, 7.0, footprint.y * 0.30), Color(0.72, 0.70, 0.64))
+	_add_special_solid(parent, complex_name + "_Retail_Wing_Right", Vector3(center.x + footprint.x * 0.30, 0.0, center.y + footprint.y * 0.68), Vector3(footprint.x * 0.28, 7.0, footprint.y * 0.30), Color(0.67, 0.69, 0.68))
 
 
 func _add_special_solid(parent: Node3D, node_name: String, center: Vector3, dimensions: Vector3, color: Color) -> void:
