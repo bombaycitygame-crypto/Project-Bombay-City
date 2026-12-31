@@ -6,7 +6,7 @@ extends Node3D
 # connected roads, district buildings, forest, airport, harbour and landmarks.
 # It is not a finished AAA asset set; replace blockout meshes with art assets later.
 
-const WORLD_BUILD_ID: String = "2026-12-31-CITY-V2-GPS-TRAFFIC-ARCH-01"
+const WORLD_BUILD_ID: String = "2026-12-31-CITY-V3-INDIAN-STREETS-01"
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const BUILDING_TARGET: int = 7000
@@ -477,11 +477,11 @@ func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: f
 	if width >= 8.0:
 		for side in [-1.0, 1.0]:
 			var footpath_mesh := BoxMesh.new()
-			footpath_mesh.size = Vector3(1.35, 0.14, length)
+			footpath_mesh.size = Vector3(2.8, 0.16, length)
 			var footpath := MeshInstance3D.new()
 			footpath.name = "Concrete_Footpath"
 			footpath.mesh = footpath_mesh
-			footpath.position = Vector3(side * (width * 0.5 + 0.68), -0.005, 0.0)
+			footpath.position = Vector3(side * (width * 0.5 + 1.42), 0.005, 0.0)
 			footpath.material_override = _make_material(Color(0.39, 0.40, 0.39), 0.98, 0.0)
 			road_body.add_child(footpath)
 
@@ -538,7 +538,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 				continue
 			# Keep buildings out of the main inter-district arterial corridors.
 			# This prevents connector roads from terminating inside building lots.
-			if _near_major_road(x, z, 24.0):
+			if _near_major_road(x, z, 6.0):
 				continue
 			if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
 				continue
@@ -559,6 +559,16 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	var awning_colors: Array[Color] = []
 	var parapet_transforms: Array[Transform3D] = []
 	var parapet_colors: Array[Color] = []
+	var side_window_transforms: Array[Transform3D] = []
+	var side_window_colors: Array[Color] = []
+	var rooftop_tank_transforms: Array[Transform3D] = []
+	var rooftop_tank_colors: Array[Color] = []
+	var heritage_cornice_transforms: Array[Transform3D] = []
+	var heritage_cornice_colors: Array[Color] = []
+	var modern_glass_band_transforms: Array[Transform3D] = []
+	var modern_glass_band_colors: Array[Color] = []
+	var industrial_door_transforms: Array[Transform3D] = []
+	var industrial_door_colors: Array[Color] = []
 	var balcony_transforms: Array[Transform3D] = []
 	var balcony_colors: Array[Color] = []
 	var rail_transforms: Array[Transform3D] = []
@@ -621,6 +631,39 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 				var window_pos := Vector3(x + side * width * 0.25, window_y, z + depth * 0.5 + 0.10)
 				window_transforms.append(_scaled_transform(window_pos, Vector3(window_width, 1.25, 0.12)))
 				window_colors.append(Color(0.07, 0.23, 0.34))
+			# Side-facing windows make buildings read as complete structures
+			# when viewed along streets, not as blank wall slabs.
+			if index % 2 == 0:
+				for side in [-1.0, 1.0]:
+					var side_window_pos := Vector3(x + side * (width * 0.5 + 0.08), window_y, z + depth * 0.22)
+					side_window_transforms.append(_scaled_transform(side_window_pos, Vector3(0.14, 1.20, window_width)))
+					side_window_colors.append(Color(0.055, 0.19, 0.29) if kind == "modern" else Color(0.08, 0.22, 0.30))
+
+		# Mumbai rooftops: tanks and district-specific skyline features.
+		if kind != "dharavi" and floors >= 2 and index % 9 == 0:
+			var tank_pos := Vector3(x + width * 0.22, height + 1.10, z - depth * 0.18)
+			rooftop_tank_transforms.append(_scaled_transform(tank_pos, Vector3(1.25, 1.55, 1.25)))
+			rooftop_tank_colors.append(Color(0.68, 0.76, 0.79) if kind != "industrial_residential" else Color(0.57, 0.62, 0.64))
+
+		if kind == "heritage_cbd" and index % 2 == 0:
+			var cornice_pos := Vector3(x, height - 0.28, z + depth * 0.5 + 0.16)
+			heritage_cornice_transforms.append(_scaled_transform(cornice_pos, Vector3(width + 0.8, 0.38, 0.34)))
+			heritage_cornice_colors.append(Color(0.60, 0.49, 0.36))
+			for side in [-1.0, 1.0]:
+				var pilaster_pos := Vector3(x + side * (width * 0.5 - 0.45), height * 0.5, z + depth * 0.5 + 0.18)
+				heritage_cornice_transforms.append(_scaled_transform(pilaster_pos, Vector3(0.32, height * 0.86, 0.28)))
+				heritage_cornice_colors.append(Color(0.72, 0.63, 0.49))
+
+		if kind == "modern" and index % 2 == 0:
+			for side in [-1.0, 1.0]:
+				var glass_band_pos := Vector3(x + side * (width * 0.5 - 0.28), height * 0.52, z + depth * 0.5 + 0.16)
+				modern_glass_band_transforms.append(_scaled_transform(glass_band_pos, Vector3(0.30, height * 0.78, 0.12)))
+				modern_glass_band_colors.append(Color(0.12, 0.36, 0.49))
+
+		if kind == "industrial_residential" and index % 3 == 0:
+			var loading_pos := Vector3(x, 1.55, z + depth * 0.5 + 0.12)
+			industrial_door_transforms.append(_scaled_transform(loading_pos, Vector3(minf(4.2, width * 0.42), 3.0, 0.18)))
+			industrial_door_colors.append(Color(0.27, 0.29, 0.28))
 
 		if floors >= 2 and index % 3 == 0 and kind != "dharavi":
 			var balcony_y := 3.35
@@ -641,6 +684,11 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	_add_colored_multimesh(district_root, "Indian_Shopfront_Signs", shopfront_transforms, shopfront_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Street_Awnings", awning_transforms, awning_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Terrace_Parapets", parapet_transforms, parapet_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Side_Facade_Windows", side_window_transforms, side_window_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Heritage_Cornices_And_Pilasters", heritage_cornice_transforms, heritage_cornice_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Navi_Mumbai_Glass_Bands", modern_glass_band_transforms, modern_glass_band_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Industrial_Loading_Doors", industrial_door_transforms, industrial_door_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Mumbai_Rooftop_Water_Tanks", rooftop_tank_transforms, rooftop_tank_colors, center, size, 110.0, _make_rooftop_tank_mesh())
 	_add_colored_multimesh(district_root, "Building_Balconies", balcony_transforms, balcony_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Balcony_Rails", rail_transforms, rail_colors, center, size, 110.0)
 	_add_concave_collision(district_root, "Building_Collisions", collision_faces)
@@ -658,7 +706,7 @@ func _near_local_road(x: float, z: float, center: Vector2, size: Vector2, road_s
 	var dx := minf(rem_x, road_spacing - rem_x)
 	var dz := minf(rem_z, road_spacing - rem_z)
 	# Include half the largest building footprint plus a clear pedestrian verge.
-	var lot_clearance := road_width * 0.5 + 24.0
+	var lot_clearance := road_width * 0.5 + 3.0
 	return dx < lot_clearance or dz < lot_clearance
 
 
@@ -683,6 +731,15 @@ func _near_major_road(x: float, z: float, clearance: float) -> bool:
 			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
 				return true
 	return false
+
+
+func _make_rooftop_tank_mesh() -> Mesh:
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.78
+	tank.bottom_radius = 0.82
+	tank.height = 1.0
+	tank.radial_segments = 10
+	return tank
 
 
 func _shopfront_color(index: int, kind: String) -> Color:
