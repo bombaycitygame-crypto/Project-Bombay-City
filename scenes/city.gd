@@ -6,7 +6,7 @@ extends Node3D
 # connected roads, district buildings, forest, airport, harbour and landmarks.
 # It is not a finished AAA asset set; replace blockout meshes with art assets later.
 
-const WORLD_BUILD_ID: String = "2026-12-31-CITY-FOUNDATION-01"
+const WORLD_BUILD_ID: String = "2026-12-31-CITY-V2-GPS-TRAFFIC-ARCH-01"
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const BUILDING_TARGET: int = 7000
@@ -20,6 +20,7 @@ var _rng := RandomNumberGenerator.new()
 var _world_root: Node3D
 var _camera_pivot: Node3D
 var _game_camera: Camera3D
+var _player_body: CharacterBody3D
 var _camera_yaw: float = 0.0
 var _camera_pitch: float = -0.20
 var _camera_dragging: bool = false
@@ -41,6 +42,22 @@ func _ready() -> void:
 	_rng.seed = 20261228
 	build_world()
 	call_deferred("_configure_existing_player_camera")
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_player_body):
+		var scene_root := get_tree().current_scene
+		if scene_root != null:
+			_player_body = scene_root.find_child("Danny", true, false) as CharacterBody3D
+	if _camera_dragging or not is_instance_valid(_player_body) or not is_instance_valid(_camera_pivot):
+		return
+	var horizontal_velocity := Vector2(_player_body.velocity.x, _player_body.velocity.z)
+	if horizontal_velocity.length() > 0.65:
+		# Keep the camera behind Danny's actual travel direction. Sideways
+		# movement therefore turns the follow camera around him naturally.
+		var desired_yaw := atan2(-horizontal_velocity.x, -horizontal_velocity.y)
+		_camera_yaw = lerp_angle(_camera_yaw, desired_yaw, minf(1.0, delta * 2.6))
+		_camera_pivot.rotation.y = _camera_yaw
 
 
 func build_world() -> void:
@@ -536,6 +553,12 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	var window_colors: Array[Color] = []
 	var door_transforms: Array[Transform3D] = []
 	var door_colors: Array[Color] = []
+	var shopfront_transforms: Array[Transform3D] = []
+	var shopfront_colors: Array[Color] = []
+	var awning_transforms: Array[Transform3D] = []
+	var awning_colors: Array[Color] = []
+	var parapet_transforms: Array[Transform3D] = []
+	var parapet_colors: Array[Color] = []
 	var balcony_transforms: Array[Transform3D] = []
 	var balcony_colors: Array[Color] = []
 	var rail_transforms: Array[Transform3D] = []
@@ -549,8 +572,8 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 
 	for index in range(placed_count):
 		var base_pos := candidates[index]
-		var x := base_pos.x + _rng.randf_range(-spacing * 0.10, spacing * 0.10)
-		var z := base_pos.y + _rng.randf_range(-spacing * 0.10, spacing * 0.10)
+		var x := base_pos.x
+		var z := base_pos.y
 		var width := minf(_rng.randf_range(float(spec["w_min"]), float(spec["w_max"])), spacing * 0.82)
 		var depth := minf(_rng.randf_range(float(spec["d_min"]), float(spec["d_max"])), spacing * 0.82)
 		var floors := _rng.randi_range(int(spec["floors_min"]), max_floors)
@@ -575,6 +598,21 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 		# Front entrance and windows face +Z. These are visual details; the main shell collides.
 		door_transforms.append(_scaled_transform(Vector3(x, 1.20, z + depth * 0.5 + 0.09), Vector3(minf(1.9, width * 0.20), 2.4, 0.16)))
 		door_colors.append(Color(0.25, 0.12, 0.065))
+
+		# Indian street frontage: shop fascia, projecting shade/awning and
+		# terrace parapet. These details are batched to keep draw calls low.
+		if kind == "commercial" or kind == "heritage_cbd" or kind == "industrial_residential" or index % 6 == 0:
+			var fascia_width := width * 0.68
+			var fascia_pos := Vector3(x, 2.85, z + depth * 0.5 + 0.16)
+			shopfront_transforms.append(_scaled_transform(fascia_pos, Vector3(fascia_width, 0.48, 0.16)))
+			shopfront_colors.append(_shopfront_color(index, kind))
+			var awning_pos := Vector3(x, 2.25, z + depth * 0.5 + 0.58)
+			awning_transforms.append(_scaled_transform(awning_pos, Vector3(fascia_width * 0.94, 0.16, 0.90)))
+			awning_colors.append(_awning_color(index, kind))
+		var parapet_pos := Vector3(x, height + 0.62, z + depth * 0.5)
+		parapet_transforms.append(_scaled_transform(parapet_pos, Vector3(width + 0.5, 0.72, 0.18)))
+		parapet_colors.append(Color(0.68, 0.67, 0.62))
+
 		var visible_floors := mini(floors, 7)
 		var window_width := minf(2.2, width * 0.16)
 		for floor_index in range(visible_floors):
@@ -600,6 +638,9 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	_add_colored_multimesh(district_root, "Building_Roofs", roof_transforms, roof_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Building_Windows", window_transforms, window_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Building_Doors", door_transforms, door_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Indian_Shopfront_Signs", shopfront_transforms, shopfront_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Street_Awnings", awning_transforms, awning_colors, center, size, 110.0)
+	_add_colored_multimesh(district_root, "Terrace_Parapets", parapet_transforms, parapet_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Building_Balconies", balcony_transforms, balcony_colors, center, size, 110.0)
 	_add_colored_multimesh(district_root, "Balcony_Rails", rail_transforms, rail_colors, center, size, 110.0)
 	_add_concave_collision(district_root, "Building_Collisions", collision_faces)
@@ -617,7 +658,7 @@ func _near_local_road(x: float, z: float, center: Vector2, size: Vector2, road_s
 	var dx := minf(rem_x, road_spacing - rem_x)
 	var dz := minf(rem_z, road_spacing - rem_z)
 	# Include half the largest building footprint plus a clear pedestrian verge.
-	var lot_clearance := road_width * 0.5 + 18.0
+	var lot_clearance := road_width * 0.5 + 24.0
 	return dx < lot_clearance or dz < lot_clearance
 
 
@@ -642,6 +683,27 @@ func _near_major_road(x: float, z: float, clearance: float) -> bool:
 			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
 				return true
 	return false
+
+
+func _shopfront_color(index: int, kind: String) -> Color:
+	var colors: Array[Color] = [
+		Color(0.72, 0.19, 0.12), Color(0.10, 0.33, 0.55),
+		Color(0.78, 0.54, 0.13), Color(0.13, 0.40, 0.28),
+		Color(0.48, 0.22, 0.48), Color(0.72, 0.69, 0.56)
+	]
+	if kind == "dharavi":
+		return Color(0.06, 0.28, 0.58)
+	return colors[index % colors.size()]
+
+
+func _awning_color(index: int, kind: String) -> Color:
+	if kind == "dharavi":
+		return Color(0.08, 0.27, 0.52)
+	var colors: Array[Color] = [
+		Color(0.78, 0.69, 0.50), Color(0.65, 0.18, 0.13),
+		Color(0.16, 0.34, 0.39), Color(0.78, 0.72, 0.61)
+	]
+	return colors[index % colors.size()]
 
 
 func _district_wall_color(kind: String, index: int) -> Color:
@@ -1017,6 +1079,7 @@ func _configure_existing_player_camera() -> void:
 	if scene_root == null:
 		return
 	_camera_pivot = scene_root.find_child("CameraPivot", true, false) as Node3D
+	_player_body = scene_root.find_child("Danny", true, false) as CharacterBody3D
 	_game_camera = scene_root.find_child("Camera3D", true, false) as Camera3D
 	if _camera_pivot == null or _game_camera == null:
 		push_warning("CameraPivot / Camera3D not found; keeping the scene camera settings.")
