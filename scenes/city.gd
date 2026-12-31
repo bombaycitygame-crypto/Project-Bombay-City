@@ -1088,29 +1088,37 @@ func _create_commercial_landmarks(parent: Node3D) -> void:
 	# A real industrial cluster: production hall, dispatch warehouse,
 	# loading docks and two exhaust stacks, grouped in East Mumbai.
 	var factory_center := Vector2(4450.0, 100.0)
-	_add_special_solid(parent, "East_Mumbai_Manufacturing_Plant", Vector3(factory_center.x, 0.0, factory_center.y), Vector3(112.0, 24.0, 82.0), Color(0.48, 0.52, 0.50))
-	_add_special_solid(parent, "East_Mumbai_Dispatch_Warehouse", Vector3(factory_center.x + 88.0, 0.0, factory_center.y + 4.0), Vector3(54.0, 15.0, 58.0), Color(0.58, 0.57, 0.51))
-	_add_special_solid(parent, "East_Mumbai_Factory_Stack_A", Vector3(factory_center.x - 38.0, 0.0, factory_center.y - 34.0), Vector3(7.0, 38.0, 7.0), Color(0.39, 0.42, 0.41))
-	_add_special_solid(parent, "East_Mumbai_Factory_Stack_B", Vector3(factory_center.x - 20.0, 0.0, factory_center.y - 34.0), Vector3(7.0, 31.0, 7.0), Color(0.43, 0.44, 0.41))
-	_add_box_visual(parent, "East_Factory_Loading_Bay_Red", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 20.0, 6.0, factory_center.y + 41.3), Color(0.68, 0.22, 0.13))
-	_add_box_visual(parent, "East_Factory_Loading_Bay_Blue", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 55.0, 6.0, factory_center.y + 41.3), Color(0.16, 0.34, 0.53))
+	_add_special_solid(parent, "East_Mumbai_Manufacturing_Plant", Vector3(factory_center.x, 0.0, factory_center.y), Vector3(82.0, 24.0, 60.0), Color(0.48, 0.52, 0.50))
+	_add_special_solid(parent, "East_Mumbai_Dispatch_Warehouse", Vector3(factory_center.x, 0.0, factory_center.y + 43.0), Vector3(70.0, 15.0, 28.0), Color(0.58, 0.57, 0.51))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_A", Vector3(factory_center.x - 28.0, 0.0, factory_center.y - 20.0), Vector3(7.0, 38.0, 7.0), Color(0.39, 0.42, 0.41))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_B", Vector3(factory_center.x - 10.0, 0.0, factory_center.y - 20.0), Vector3(7.0, 31.0, 7.0), Color(0.43, 0.44, 0.41))
+	_add_box_visual(parent, "East_Factory_Loading_Bay_Red", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x - 18.0, 6.0, factory_center.y + 30.3), Color(0.68, 0.22, 0.13))
+	_add_box_visual(parent, "East_Factory_Loading_Bay_Blue", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 18.0, 6.0, factory_center.y + 30.3), Color(0.16, 0.34, 0.53))
 
 
 func _create_shopping_complex(parent: Node3D, complex_name: String, center: Vector2, footprint: Vector2, floors: int, sign_color: Color) -> void:
 	var building_height := float(floors) * 3.8
+	var main_width := footprint.x * 0.78
+	var main_depth := footprint.y * 0.68
+	var building_size := Vector3(main_width, building_height, main_depth)
 	var base_color := Color(0.56, 0.61, 0.63) if floors >= 7 else Color(0.69, 0.61, 0.50)
-	_add_special_solid(parent, complex_name + "_Main_Building", Vector3(center.x, 0.0, center.y), Vector3(footprint.x, building_height, footprint.y), base_color)
+	_add_special_solid(parent, complex_name + "_Main_Building", Vector3(center.x, 0.0, center.y), building_size, base_color)
 
 	# Layered glass frontage and horizontal floor bands make these read as
 	# shopping destinations rather than one unbroken rectangular block.
-	_add_box_visual(parent, complex_name + "_Glass_Front", Vector3(footprint.x * 0.82, building_height * 0.60, 0.42), Vector3(center.x, building_height * 0.55, center.y + footprint.y * 0.5 + 0.25), Color(0.12, 0.28, 0.36))
-	_add_box_visual(parent, complex_name + "_Lower_Shopfront", Vector3(footprint.x * 0.88, 3.2, 0.48), Vector3(center.x, 2.0, center.y + footprint.y * 0.5 + 0.30), Color(0.20, 0.30, 0.34))
-	_add_box_visual(parent, complex_name + "_Roof_Parapet", Vector3(footprint.x + 1.2, 1.2, footprint.y + 1.2), Vector3(center.x, building_height + 0.6, center.y), Color(0.39, 0.43, 0.45))
-	_add_emissive_sign(parent, complex_name + "_Main_Sign", Vector3(center.x, building_height - 2.0, center.y + footprint.y * 0.5 + 0.56), Vector3(footprint.x * 0.58, 1.9, 0.22), sign_color)
+	_add_box_visual(parent, complex_name + "_Glass_Front", Vector3(main_width * 0.82, building_height * 0.60, 0.42), Vector3(center.x, building_height * 0.55, center.y + main_depth * 0.5 + 0.25), Color(0.12, 0.28, 0.36))
+	_add_box_visual(parent, complex_name + "_Lower_Shopfront", Vector3(main_width * 0.88, 3.2, 0.48), Vector3(center.x, 2.0, center.y + main_depth * 0.5 + 0.30), Color(0.20, 0.30, 0.34))
+	_add_box_visual(parent, complex_name + "_Roof_Parapet", Vector3(main_width + 1.2, 1.2, main_depth + 1.2), Vector3(center.x, building_height + 0.6, center.y), Color(0.39, 0.43, 0.45))
+	_add_emissive_sign(parent, complex_name + "_Main_Sign", Vector3(center.x, building_height - 2.0, center.y + main_depth * 0.5 + 0.56), Vector3(main_width * 0.58, 1.9, 0.22), sign_color)
 
-	# Two shorter retail wings create a visible forecourt composition.
-	_add_special_solid(parent, complex_name + "_Retail_Wing_Left", Vector3(center.x - footprint.x * 0.30, 0.0, center.y + footprint.y * 0.68), Vector3(footprint.x * 0.28, 7.0, footprint.y * 0.30), Color(0.72, 0.70, 0.64))
-	_add_special_solid(parent, complex_name + "_Retail_Wing_Right", Vector3(center.x + footprint.x * 0.30, 0.0, center.y + footprint.y * 0.68), Vector3(footprint.x * 0.28, 7.0, footprint.y * 0.30), Color(0.67, 0.69, 0.68))
+	# Low retail wings sit within the same road-bounded block, leaving the
+	# surrounding carriageways and footpaths unobstructed.
+	var wing_width := footprint.x * 0.25
+	var wing_depth := footprint.y * 0.18
+	var wing_offset_x := footprint.x * 0.28
+	var wing_center_z := center.y + main_depth * 0.5 + wing_depth * 0.5 + 0.8
+	_add_special_solid(parent, complex_name + "_Retail_Wing_Left", Vector3(center.x - wing_offset_x, 0.0, wing_center_z), Vector3(wing_width, 7.0, wing_depth), Color(0.72, 0.70, 0.64))
+	_add_special_solid(parent, complex_name + "_Retail_Wing_Right", Vector3(center.x + wing_offset_x, 0.0, wing_center_z), Vector3(wing_width, 7.0, wing_depth), Color(0.67, 0.69, 0.68))
 
 
 func _add_special_solid(parent: Node3D, node_name: String, center: Vector3, dimensions: Vector3, color: Color) -> void:
