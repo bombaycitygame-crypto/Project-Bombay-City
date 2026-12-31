@@ -8,6 +8,8 @@ extends CharacterBody3D
 var _gravity: float = 9.8
 var _camera_pivot: Node3D
 var _character_visual: Node3D
+var _movement_reference_basis: Basis = Basis.IDENTITY
+var _has_movement_reference: bool = false
 
 
 func _ready() -> void:
@@ -29,10 +31,32 @@ func _physics_process(delta: float) -> void:
 		"ui_up",
 		"ui_down"
 	)
+	# Also support standard WASD controls while preserving the Godot arrow keys.
+	var wasd := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A):
+		wasd.x -= 1.0
+	if Input.is_key_pressed(KEY_D):
+		wasd.x += 1.0
+	if Input.is_key_pressed(KEY_W):
+		wasd.y -= 1.0
+	if Input.is_key_pressed(KEY_S):
+		wasd.y += 1.0
+	if wasd.length_squared() > 0.0:
+		input_dir = wasd.normalized()
 
 	var camera_basis := global_transform.basis
 	if _camera_pivot != null:
 		camera_basis = _camera_pivot.global_transform.basis
+
+	# Lock the movement reference for the duration of a key press. The camera
+	# can smoothly turn behind Danny without bending his sideways movement.
+	if input_dir.length_squared() > 0.001:
+		if not _has_movement_reference:
+			_movement_reference_basis = camera_basis
+			_has_movement_reference = true
+		camera_basis = _movement_reference_basis
+	else:
+		_has_movement_reference = false
 
 	var forward := -camera_basis.z
 	var right := camera_basis.x
@@ -48,7 +72,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
 		velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
 		if _character_visual != null:
-			var target_yaw := atan2(direction.x, -direction.z)
+			var target_yaw := atan2(-direction.x, -direction.z)
 			_character_visual.rotation.y = lerp_angle(_character_visual.rotation.y, target_yaw, minf(1.0, delta * 12.0))
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
