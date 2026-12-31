@@ -9,6 +9,7 @@ var _pedestrians: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 var _vehicle_routes: Array[PackedVector3Array] = [
+	# Central grid loops.
 	PackedVector3Array([
 		Vector3(-360, 0.18, -360), Vector3(360, 0.18, -360),
 		Vector3(360, 0.18, 360), Vector3(-360, 0.18, 360),
@@ -18,6 +19,41 @@ var _vehicle_routes: Array[PackedVector3Array] = [
 		Vector3(-720, 0.18, -720), Vector3(720, 0.18, -720),
 		Vector3(720, 0.18, 1080), Vector3(-720, 0.18, 1080),
 		Vector3(-720, 0.18, -720)
+	]),
+	PackedVector3Array([
+		Vector3(-5000, 0.18, -900), Vector3(-3650, 0.18, -700),
+		Vector3(-2600, 0.18, -500), Vector3(-1500, 0.18, -350),
+		Vector3(-850, 0.18, -250), Vector3(150, 0.18, -150),
+		Vector3(-850, 0.18, -250), Vector3(-1500, 0.18, -350),
+		Vector3(-2600, 0.18, -500), Vector3(-3650, 0.18, -700),
+		Vector3(-5000, 0.18, -900)
+	]),
+	PackedVector3Array([
+		Vector3(-800, 0.18, -1100), Vector3(-650, 0.18, -1850),
+		Vector3(100, 0.18, -2450), Vector3(950, 0.18, -2850),
+		Vector3(100, 0.18, -2450), Vector3(-650, 0.18, -1850),
+		Vector3(-800, 0.18, -1100)
+	]),
+	PackedVector3Array([
+		Vector3(-300, 0.18, 900), Vector3(350, 0.18, 1650),
+		Vector3(650, 0.18, 2500), Vector3(450, 0.18, 3450),
+		Vector3(100, 0.18, 4300), Vector3(450, 0.18, 3450),
+		Vector3(650, 0.18, 2500), Vector3(350, 0.18, 1650),
+		Vector3(-300, 0.18, 900)
+	]),
+	PackedVector3Array([
+		Vector3(4200, 0.18, 150), Vector3(4850, 0.18, 950),
+		Vector3(4750, 0.18, 1850), Vector3(4200, 0.18, 2700),
+		Vector3(4750, 0.18, 1850), Vector3(4850, 0.18, 950),
+		Vector3(4200, 0.18, 150)
+	]),
+	PackedVector3Array([
+		Vector3(-3100, 0.18, -3900), Vector3(-1800, 0.18, -4300),
+		Vector3(0, 0.18, -4300), Vector3(1800, 0.18, -4100),
+		Vector3(3000, 0.18, -3450), Vector3(4200, 0.18, -2850),
+		Vector3(3000, 0.18, -3450), Vector3(1800, 0.18, -4100),
+		Vector3(0, 0.18, -4300), Vector3(-1800, 0.18, -4300),
+		Vector3(-3100, 0.18, -3900)
 	])
 ]
 
@@ -27,7 +63,11 @@ var _pedestrian_routes: Array[PackedVector3Array] = [
 	PackedVector3Array([Vector3(-520, 0.18, -13), Vector3(520, 0.18, -13)]),
 	PackedVector3Array([Vector3(520, 0.18, 13), Vector3(-520, 0.18, 13)]),
 	PackedVector3Array([Vector3(-373, 0.18, -680), Vector3(-373, 0.18, 1040)]),
-	PackedVector3Array([Vector3(373, 0.18, 1040), Vector3(373, 0.18, -680)])
+	PackedVector3Array([Vector3(373, 0.18, 1040), Vector3(373, 0.18, -680)]),
+	PackedVector3Array([Vector3(-1794, 0.18, -900), Vector3(-1794, 0.18, -100)]),
+	PackedVector3Array([Vector3(-2400, 0.18, -545), Vector3(-1200, 0.18, -545)]),
+	PackedVector3Array([Vector3(373, 0.18, 40), Vector3(373, 0.18, 650)]),
+	PackedVector3Array([Vector3(40, 0.18, 373), Vector3(650, 0.18, 373)])
 ]
 
 
@@ -49,12 +89,13 @@ func _build_traffic() -> void:
 		Color(0.82, 0.76, 0.59), Color(0.12, 0.13, 0.15),
 		Color(0.72, 0.72, 0.69), Color(0.12, 0.43, 0.28)
 	]
-	for index in range(10):
+	for index in range(15):
 		var route_index := index % _vehicle_routes.size()
 		var route := _vehicle_routes[route_index]
 		var route_length := _route_length(route)
 		var distance := route_length * float(index) / 10.0
-		var vehicle := _make_vehicle(index, vehicle_colors[index % vehicle_colors.size()])
+		var vehicle_color := Color(0.88, 0.66, 0.12) if index % 3 == 2 else vehicle_colors[index % vehicle_colors.size()]
+		var vehicle := _make_vehicle(index, vehicle_color, index % 3 == 2)
 		add_child(vehicle)
 		_vehicles.append({
 			"node": vehicle,
@@ -65,14 +106,14 @@ func _build_traffic() -> void:
 		})
 
 
-func _make_vehicle(index: int, body_color: Color) -> Node3D:
+func _make_vehicle(index: int, body_color: Color, is_auto: bool = false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Traffic_Car_%02d" % index
 	root.add_to_group("city_traffic")
 
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(2.0, 0.82, 4.0)
+	body_mesh.size = Vector3(1.55, 0.82, 2.8) if is_auto else Vector3(2.0, 0.82, 4.0)
 	body.mesh = body_mesh
 	body.position = Vector3(0.0, 0.78, 0.0)
 	body.material_override = _material(body_color, 0.55)
@@ -80,9 +121,9 @@ func _make_vehicle(index: int, body_color: Color) -> Node3D:
 
 	var cabin := MeshInstance3D.new()
 	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.55, 0.72, 1.82)
+	cabin_mesh.size = Vector3(1.25, 0.82, 1.55) if is_auto else Vector3(1.55, 0.72, 1.82)
 	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0.0, 1.48, -0.12)
+	cabin.position = Vector3(0.0, 1.55, -0.05) if is_auto else Vector3(0.0, 1.48, -0.12)
 	cabin.material_override = _material(Color(0.12, 0.22, 0.29), 0.24)
 	root.add_child(cabin)
 
@@ -94,18 +135,22 @@ func _make_vehicle(index: int, body_color: Color) -> Node3D:
 	bumper.material_override = _material(Color(0.18, 0.18, 0.18), 0.78)
 	root.add_child(bumper)
 
-	for side in [-1.0, 1.0]:
-		for axle in [-1.0, 1.0]:
-			var wheel := MeshInstance3D.new()
-			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.38
-			wheel_mesh.bottom_radius = 0.38
-			wheel_mesh.height = 0.28
-			wheel.mesh = wheel_mesh
-			wheel.rotation.z = PI * 0.5
-			wheel.position = Vector3(side * 1.02, 0.39, axle * 1.30)
-			wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.96)
-			root.add_child(wheel)
+	var wheel_positions: Array[Vector3] = []
+	if is_auto:
+		wheel_positions = [Vector3(0.0, 0.38, 0.92), Vector3(-0.68, 0.38, -0.70), Vector3(0.68, 0.38, -0.70)]
+	else:
+		wheel_positions = [Vector3(-1.02, 0.39, -1.30), Vector3(1.02, 0.39, -1.30), Vector3(-1.02, 0.39, 1.30), Vector3(1.02, 0.39, 1.30)]
+	for wheel_position in wheel_positions:
+		var wheel := MeshInstance3D.new()
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.34 if is_auto else 0.38
+		wheel_mesh.bottom_radius = wheel_mesh.top_radius
+		wheel_mesh.height = 0.24 if is_auto else 0.28
+		wheel.mesh = wheel_mesh
+		wheel.rotation.z = PI * 0.5
+		wheel.position = wheel_position
+		wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.96)
+		root.add_child(wheel)
 
 	return root
 
@@ -116,7 +161,7 @@ func _build_pedestrians() -> void:
 		Color(0.17, 0.46, 0.28), Color(0.78, 0.62, 0.22),
 		Color(0.42, 0.22, 0.52), Color(0.72, 0.72, 0.68)
 	]
-	for index in range(12):
+	for index in range(20):
 		var route_index := index % _pedestrian_routes.size()
 		var route := _pedestrian_routes[route_index]
 		var npc := _make_pedestrian(index, shirt_palette[index % shirt_palette.size()])
