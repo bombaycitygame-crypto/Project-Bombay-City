@@ -202,6 +202,25 @@ func _draw_full_map() -> void:
 		Vector2(-6200, 3650)
 	]), Color(0.12, 0.34, 0.18))
 
+	# Fine road lattice inside each neighbourhood, overlaid on the land shapes
+	# so the full GPS reads as connected districts rather than isolated pins.
+	for district in _districts():
+		var district_center: Vector2 = district["center"]
+		var district_size: Vector2 = district["size"]
+		var spacing: float = float(district["spacing"])
+		var min_x := district_center.x - district_size.x * 0.5
+		var max_x := district_center.x + district_size.x * 0.5
+		var min_z := district_center.y - district_size.y * 0.5
+		var max_z := district_center.y + district_size.y * 0.5
+		var grid_x := min_x
+		while grid_x <= max_x:
+			draw_line(_world_to_full_map(Vector2(grid_x, min_z), map_rect), _world_to_full_map(Vector2(grid_x, max_z), map_rect), Color(0.72, 0.78, 0.69, 0.48), 0.8, true)
+			grid_x += spacing
+		var grid_z := min_z
+		while grid_z <= max_z:
+			draw_line(_world_to_full_map(Vector2(min_x, grid_z), map_rect), _world_to_full_map(Vector2(max_x, grid_z), map_rect), Color(0.72, 0.78, 0.69, 0.48), 0.8, true)
+			grid_z += spacing
+
 	# District footprints and labels.
 	_draw_full_zone(map_rect, Vector2(-4300, -1200), Vector2(1450, 1400), Color(0.55, 0.48, 0.34, 0.62), "WEST MUMBAI")
 	_draw_full_zone(map_rect, Vector2(-3800, -3300), Vector2(2100, 1200), Color(0.43, 0.56, 0.38, 0.62), "NORTH MUMBAI")
@@ -339,15 +358,15 @@ func _world_to_full_map(world_point: Vector2, map_rect: Rect2) -> Vector2:
 
 func _districts() -> Array[Dictionary]:
 	return [
-		{"center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "spacing": 220.0, "color": Color(0.35, 0.43, 0.31, 0.75)},
-		{"center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "spacing": 240.0, "color": Color(0.35, 0.48, 0.34, 0.75)},
-		{"center": Vector2(-2000, -3000), "size": Vector2(900, 650), "spacing": 180.0, "color": Color(0.25, 0.38, 0.26, 0.75)},
-		{"center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "spacing": 150.0, "color": Color(0.10, 0.27, 0.40, 0.82)},
-		{"center": Vector2(0, 360), "size": Vector2(2160, 2160), "spacing": 360.0, "color": Color(0.43, 0.40, 0.32, 0.75)},
-		{"center": Vector2(300, 3000), "size": Vector2(1600, 1450), "spacing": 250.0, "color": Color(0.46, 0.40, 0.32, 0.75)},
+		{"center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "spacing": 110.0, "color": Color(0.35, 0.43, 0.31, 0.75)},
+		{"center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "spacing": 120.0, "color": Color(0.35, 0.48, 0.34, 0.75)},
+		{"center": Vector2(-2000, -3000), "size": Vector2(900, 650), "spacing": 90.0, "color": Color(0.25, 0.38, 0.26, 0.75)},
+		{"center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "spacing": 75.0, "color": Color(0.10, 0.27, 0.40, 0.82)},
+		{"center": Vector2(0, 360), "size": Vector2(2160, 2160), "spacing": 120.0, "color": Color(0.43, 0.40, 0.32, 0.75)},
+		{"center": Vector2(300, 3000), "size": Vector2(1600, 1450), "spacing": 130.0, "color": Color(0.46, 0.40, 0.32, 0.75)},
 		{"center": Vector2(3700, 100), "size": Vector2(1750, 1950), "spacing": 250.0, "color": Color(0.39, 0.44, 0.35, 0.75)},
-		{"center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "spacing": 260.0, "color": Color(0.35, 0.44, 0.40, 0.75)},
-		{"center": Vector2(3100, -3300), "size": Vector2(1300, 850), "spacing": 230.0, "color": Color(0.32, 0.43, 0.34, 0.75)}
+		{"center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "spacing": 130.0, "color": Color(0.35, 0.44, 0.40, 0.75)},
+		{"center": Vector2(3100, -3300), "size": Vector2(1300, 850), "spacing": 120.0, "color": Color(0.32, 0.43, 0.34, 0.75)}
 	]
 
 
