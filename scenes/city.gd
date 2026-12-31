@@ -52,6 +52,7 @@ func build_world() -> void:
 
 	_setup_evening_environment()
 	_create_ocean()
+	_create_continuous_city_land_base()
 	_create_landmasses()
 	_create_danny_starting_ground()
 	_create_district_roads()
@@ -97,8 +98,9 @@ func _district_specs() -> Array[Dictionary]:
 # -----------------------------------------------------------------------------
 
 func _create_ocean() -> void:
-	# Keep the water outside the full 12.5 km x 10 km land-envelope rectangle.
-	# Smaller coastal bays can be added later once the final shorelines are fixed.
+	# Water is restricted to the outside of the playable land envelope.
+	# The continuous land base below fills every gap between district polygons,
+	# so no ocean surface can appear beneath streets, buildings or Danny.
 	var water_color := Color(0.025, 0.20, 0.30)
 	_add_water_patch("Arabian_Sea_West", Vector3(-6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
 	_add_water_patch("Arabian_Sea_East", Vector3(6875.0, WATER_Y, 0.0), Vector3(1250.0, 0.35, WORLD_DEPTH), water_color)
@@ -115,6 +117,30 @@ func _add_water_patch(patch_name: String, world_position: Vector3, dimensions: V
 	ocean.position = world_position
 	ocean.material_override = _make_material(water_color, 0.22, 0.18)
 	_world_root.add_child(ocean)
+
+
+func _create_continuous_city_land_base() -> void:
+	# Engineering base slab: a continuous, collidable city ground plane across
+	# the complete 12.5 km x 10 km playable envelope. District terrain polygons
+	# and roads sit above it; gaps between polygons are never exposed as water.
+	var land_body := StaticBody3D.new()
+	land_body.name = "Continuous_City_Land_Base"
+	land_body.position = Vector3(0.0, -0.55, 0.0)
+	_world_root.add_child(land_body)
+
+	var land_shape := BoxShape3D.new()
+	land_shape.size = Vector3(WORLD_WIDTH, 1.0, WORLD_DEPTH)
+	var land_collision := CollisionShape3D.new()
+	land_collision.shape = land_shape
+	land_body.add_child(land_collision)
+
+	var land_mesh := BoxMesh.new()
+	land_mesh.size = Vector3(WORLD_WIDTH, 1.0, WORLD_DEPTH)
+	var land_visual := MeshInstance3D.new()
+	land_visual.name = "Continuous_City_Land_Visual"
+	land_visual.mesh = land_mesh
+	land_visual.material_override = _make_material(Color(0.30, 0.39, 0.27), 1.0, 0.0)
+	land_body.add_child(land_visual)
 
 
 func _create_landmasses() -> void:
@@ -488,6 +514,10 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 			var z := center.y - size.y * 0.5 + (float(row) + 0.5) * spacing
 			if _near_local_road(x, z, center, size, float(spec["road_spacing"]), float(spec["road_width"])):
 				continue
+			# Keep buildings out of the main inter-district arterial corridors.
+			# This prevents connector roads from terminating inside building lots.
+			if _near_major_road(x, z, 24.0):
+				continue
 			if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
 				continue
 			candidates.append(Vector2(x, z))
@@ -582,6 +612,29 @@ func _near_local_road(x: float, z: float, center: Vector2, size: Vector2, road_s
 	var dx := minf(rem_x, road_spacing - rem_x)
 	var dz := minf(rem_z, road_spacing - rem_z)
 	return dx < road_width * 0.5 + 3.0 or dz < road_width * 0.5 + 3.0
+
+
+func _near_major_road(x: float, z: float, clearance: float) -> bool:
+	var routes: Array[PackedVector2Array] = [
+		PackedVector2Array([Vector2(-5000, -1200), Vector2(-4500, -2500), Vector2(-3400, -3900), Vector2(-1800, -3900), Vector2(100, -3800), Vector2(1500, -3400), Vector2(3000, -3300), Vector2(4700, -2500), Vector2(5200, -800), Vector2(5000, 900), Vector2(3900, 2600), Vector2(2100, 3500), Vector2(500, 3900), Vector2(-1200, 3000), Vector2(-2200, 1200), Vector2(-3500, 300), Vector2(-5000, -1200)]),
+		PackedVector2Array([Vector2(-5000, -900), Vector2(-3650, -700), Vector2(-2600, -500), Vector2(-1500, -350), Vector2(-850, -250), Vector2(150, -150)]),
+		PackedVector2Array([Vector2(850, 300), Vector2(1550, 250), Vector2(2350, 250), Vector2(3100, 180)]),
+		PackedVector2Array([Vector2(-800, -1100), Vector2(-650, -1850), Vector2(100, -2450), Vector2(950, -2850)]),
+		PackedVector2Array([Vector2(-3100, -3900), Vector2(-1800, -4300), Vector2(0, -4300), Vector2(1800, -4100), Vector2(3000, -3450), Vector2(4200, -2850)]),
+		PackedVector2Array([Vector2(-300, 900), Vector2(350, 1650), Vector2(650, 2500), Vector2(450, 3450), Vector2(100, 4300)]),
+		PackedVector2Array([Vector2(4200, 150), Vector2(4850, 950), Vector2(4750, 1850), Vector2(4200, 2700)]),
+		PackedVector2Array([Vector2(-5000, 1000), Vector2(-4950, 1450), Vector2(-4800, 1850)]),
+		PackedVector2Array([Vector2(-5850, -2500), Vector2(-5700, -1200), Vector2(-5550, 100), Vector2(-5100, 1100), Vector2(-4300, 1600)])
+	]
+	var road_half_widths: Array[float] = [14.0, 10.0, 12.0, 9.0, 11.0, 9.0, 10.0, 7.0, 8.0]
+	var sample := Vector2(x, z)
+	for route_index in range(routes.size()):
+		var route := routes[route_index]
+		for segment_index in range(route.size() - 1):
+			var closest := Geometry2D.get_closest_point_to_segment(sample, route[segment_index], route[segment_index + 1])
+			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
+				return true
+	return false
 
 
 func _district_wall_color(kind: String, index: int) -> Color:
