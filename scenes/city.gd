@@ -100,15 +100,15 @@ func build_world() -> void:
 
 func _district_specs() -> Array[Dictionary]:
 	return [
-		{"name": "West Mumbai", "center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "count": 900, "spacing": 38.0, "road_spacing": 220.0, "road_width": 9.0, "w_min": 12.0, "w_max": 25.0, "d_min": 10.0, "d_max": 23.0, "floors_min": 2, "floors_max": 8, "kind": "residential"},
-		{"name": "North Mumbai", "center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "count": 800, "spacing": 43.0, "road_spacing": 240.0, "road_width": 10.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 1, "floors_max": 7, "kind": "suburban"},
-		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 200, "spacing": 30.0, "road_spacing": 180.0, "road_width": 10.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
-		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 1500, "spacing": 25.0, "road_spacing": 150.0, "road_width": DHARAVI_ALLEY_WIDTH, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
-		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 1100, "spacing": 36.0, "road_spacing": 360.0, "road_width": 12.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 13, "kind": "commercial"},
-		{"name": "South Mumbai", "center": Vector2(300, 3000), "size": Vector2(1600, 1450), "count": 800, "spacing": 43.0, "road_spacing": 250.0, "road_width": 12.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
-		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 900, "spacing": 43.0, "road_spacing": 250.0, "road_width": 11.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
-		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 600, "spacing": 46.0, "road_spacing": 260.0, "road_width": 11.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 14, "kind": "modern"},
-		{"name": "Thane Extension", "center": Vector2(3100, -3300), "size": Vector2(1300, 850), "count": 200, "spacing": 40.0, "road_spacing": 230.0, "road_width": 10.0, "w_min": 13.0, "w_max": 28.0, "d_min": 12.0, "d_max": 24.0, "floors_min": 2, "floors_max": 9, "kind": "suburban"}
+		{"name": "West Mumbai", "center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "count": 900, "spacing": 30.0, "road_spacing": 110.0, "road_width": 8.0, "w_min": 12.0, "w_max": 25.0, "d_min": 10.0, "d_max": 23.0, "floors_min": 2, "floors_max": 8, "kind": "residential"},
+		{"name": "North Mumbai", "center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "count": 800, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 1, "floors_max": 7, "kind": "suburban"},
+		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 200, "spacing": 30.0, "road_spacing": 90.0, "road_width": 8.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
+		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 1500, "spacing": 22.0, "road_spacing": 75.0, "road_width": DHARAVI_ALLEY_WIDTH, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
+		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 1100, "spacing": 30.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 13, "kind": "commercial"},
+		{"name": "South Mumbai", "center": Vector2(300, 3000), "size": Vector2(1600, 1450), "count": 800, "spacing": 34.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
+		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 900, "spacing": 34.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
+		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 600, "spacing": 36.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 14, "kind": "modern"},
+		{"name": "Thane Extension", "center": Vector2(3100, -3300), "size": Vector2(1300, 850), "count": 200, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 13.0, "w_max": 28.0, "d_min": 12.0, "d_max": 24.0, "floors_min": 2, "floors_max": 9, "kind": "suburban"}
 	]
 
 
@@ -533,7 +533,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	var min_z := center.y - size.y * 0.5
 	var max_x := center.x + size.x * 0.5
 	var max_z := center.y + size.y * 0.5
-	var setback := maxf(road_width * 0.5 + 4.0, 32.0 if str(spec["name"]) != "Dharavi" else 12.0)
+	var setback := maxf(road_width * 0.5 + 4.0, 24.0 if str(spec["name"]) != "Dharavi" else 12.0)
 	var candidates: Array[Vector2] = []
 
 	# Build lots inside each road-bounded city block. Lot centres are inset
@@ -565,7 +565,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 						continue
 					# Preserve a slim service verge beside expressways while
 					# allowing normal urban buildings to front smaller streets.
-					if _near_major_road(x, z, 6.0):
+					if _near_major_road(x, z, 15.0):
 						continue
 					if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
 						continue
