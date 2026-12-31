@@ -1,0 +1,26 @@
+name: Godot 4.4 project validation
+
+on:
+  push:
+    branches:
+      - main
+      - fix/connected-world-v2-2
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  import-and-smoke-test:
+    name: Import, parse and launch project
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Import project resources and parse scripts
+        run: godot --headless --editor --path . --import
+
+      - name: Launch main scene in headless mode
+        run: godot --headless --path . --quit-after 120
