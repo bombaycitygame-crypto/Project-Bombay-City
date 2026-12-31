@@ -10,6 +10,7 @@ func _ready() -> void:
 	_create_central_power_network()
 	_create_dharavi_power_network()
 	_create_street_lights_and_trees()
+	_create_traffic_markings()
 	_create_tea_stalls_and_market_kiosks()
 	_create_parked_two_wheelers()
 	_create_bus_stops()
@@ -99,6 +100,22 @@ func _add_wire(start: Vector3, finish: Vector3, color: Color) -> void:
 	wire.rotation.y = atan2(delta.x, delta.z)
 	wire.material_override = _material(color)
 	add_child(wire)
+
+
+func _create_traffic_markings() -> void:
+	# Zebra crossings and stop bars at the first playable central junctions.
+	var junctions: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(360.0, 0.0), Vector2(-360.0, 0.0),
+		Vector2(0.0, 360.0), Vector2(0.0, -360.0)
+	]
+	for junction_index in range(junctions.size()):
+		var junction := junctions[junction_index]
+		for side in [-1.0, 1.0]:
+			for stripe_index in range(7):
+				var offset := (float(stripe_index) - 3.0) * 1.35
+				_add_box(self, "Zebra_NorthSouth_%02d" % (junction_index * 20 + stripe_index), Vector3(20.0, 0.035, 0.62), Vector3(junction.x, 0.16, junction.y + side * 17.0 + offset), Color(0.86, 0.88, 0.84))
+				_add_box(self, "Zebra_EastWest_%02d" % (junction_index * 20 + stripe_index), Vector3(0.62, 0.035, 20.0), Vector3(junction.x + side * 17.0 + offset, 0.16, junction.y), Color(0.86, 0.88, 0.84))
+		_add_box(self, "Junction_Stop_Bar_%02d" % junction_index, Vector3(20.0, 0.035, 0.24), Vector3(junction.x, 0.16, junction.y - 23.0), Color(0.90, 0.88, 0.72))
 
 
 func _create_street_lights_and_trees() -> void:
