@@ -161,12 +161,12 @@ func _add_tree(position: Vector3, tree_scale: float) -> void:
 
 
 func _create_tea_stalls_and_market_kiosks() -> void:
-	_add_tea_stall("Central_Chai_Stall", Vector3(27.0, 0.0, -60.0), "CUTTING CHAI", Color(0.76, 0.43, 0.15))
-	_add_tea_stall("Central_Vada_Pav_Stall", Vector3(-28.0, 0.0, 65.0), "VADA PAV", Color(0.68, 0.18, 0.10))
-	_add_tea_stall("Dharavi_Tea_Kiosk", Vector3(-1840.0, 0.0, -980.0), "CHAI", Color(0.08, 0.30, 0.62))
-	_add_tea_stall("Dharavi_Fruit_Kiosk", Vector3(-1660.0, 0.0, -80.0), "FRUIT", Color(0.18, 0.43, 0.22))
-	_add_tea_stall("South_Mumbai_Cafe_Cart", Vector3(330.0, 0.0, 2180.0), "IRANI CAFE", Color(0.48, 0.30, 0.18))
-	_add_tea_stall("Navi_Mumbai_Food_Cart", Vector3(4470.0, 0.0, -2700.0), "STREET FOOD", Color(0.16, 0.39, 0.50))
+	_add_tea_stall("Central_Chai_Stall", Vector3(12.4, 0.0, -60.0), "CUTTING CHAI", Color(0.76, 0.43, 0.15))
+	_add_tea_stall("Central_Vada_Pav_Stall", Vector3(-12.4, 0.0, 65.0), "VADA PAV", Color(0.68, 0.18, 0.10))
+	_add_tea_stall("Dharavi_Tea_Kiosk", Vector3(-1800.0, 0.0, -1045.0), "CHAI", Color(0.08, 0.30, 0.62))
+	_add_tea_stall("Dharavi_Fruit_Kiosk", Vector3(-1700.0, 0.0, 45.0), "FRUIT", Color(0.18, 0.43, 0.22))
+	_add_tea_stall("South_Mumbai_Cafe_Cart", Vector3(257.4, 0.0, 2180.0), "IRANI CAFE", Color(0.48, 0.30, 0.18))
+	_add_tea_stall("Navi_Mumbai_Food_Cart", Vector3(4442.4, 0.0, -2670.0), "STREET FOOD", Color(0.16, 0.39, 0.50))
 
 
 func _add_tea_stall(node_name: String, position: Vector3, sign_text: String, accent: Color) -> void:
@@ -174,36 +174,36 @@ func _add_tea_stall(node_name: String, position: Vector3, sign_text: String, acc
 	stall.name = node_name
 	stall.position = position
 	add_child(stall)
-	_add_box(stall, "Food_Counter", Vector3(3.2, 1.05, 1.25), Vector3(0.0, 0.55, 0.0), Color(0.35, 0.28, 0.21))
-	_add_box(stall, "Counter_Top", Vector3(3.45, 0.15, 1.45), Vector3(0.0, 1.15, 0.0), Color(0.66, 0.62, 0.53))
-	_add_box(stall, "Awning", Vector3(3.8, 0.20, 2.0), Vector3(0.0, 2.35, 0.0), accent)
+	_add_box(stall, "Food_Counter", Vector3(2.2, 1.05, 1.25), Vector3(0.0, 0.55, 0.0), Color(0.35, 0.28, 0.21))
+	_add_box(stall, "Counter_Top", Vector3(2.45, 0.15, 1.45), Vector3(0.0, 1.15, 0.0), Color(0.66, 0.62, 0.53))
+	_add_box(stall, "Awning", Vector3(2.65, 0.20, 2.0), Vector3(0.0, 2.35, 0.0), accent)
 	for side in [-1.0, 1.0]:
-		_add_cylinder(stall, "Awning_Support", 0.065, 0.065, 1.35, Vector3(side * 1.72, 1.68, 0.0), Color(0.24, 0.23, 0.20))
-	_add_box(stall, "Menu_Board", Vector3(2.6, 0.52, 0.10), Vector3(0.0, 1.78, -0.75), Color(0.10, 0.12, 0.11))
+		_add_cylinder(stall, "Awning_Support", 0.065, 0.065, 1.35, Vector3(side * 1.15, 1.68, 0.0), Color(0.24, 0.23, 0.20))
+	_add_box(stall, "Menu_Board", Vector3(2.0, 0.52, 0.10), Vector3(0.0, 1.78, -0.75), Color(0.10, 0.12, 0.11))
 	_add_label(stall, sign_text, Vector3(0.0, 1.77, -0.68), accent, 34)
 
 
 func _create_parked_two_wheelers() -> void:
 	var positions: Array[Vector3] = [
-		Vector3(21.0, 0.0, -115.0), Vector3(22.5, 0.0, -104.0),
-		Vector3(-21.0, 0.0, 112.0), Vector3(-22.5, 0.0, 124.0),
-		Vector3(24.0, 0.0, 300.0), Vector3(-24.0, 0.0, -300.0),
-		Vector3(-1850.0, 0.0, -940.0), Vector3(-1680.0, 0.0, -120.0),
-		Vector3(345.0, 0.0, 2230.0), Vector3(4520.0, 0.0, -2660.0)
+		Vector3(12.4, 0.0, -115.0), Vector3(12.4, 0.0, -95.0),
+		Vector3(-12.4, 0.0, 112.0), Vector3(-12.4, 0.0, 132.0),
+		Vector3(112.0, 0.0, 12.4), Vector3(-112.0, 0.0, -12.4),
+		Vector3(-2440.0, 0.0, -940.0), Vector3(-1160.0, 0.0, -120.0),
+		Vector3(257.4, 0.0, 2230.0), Vector3(4442.4, 0.0, -2630.0)
 	]
 	var colors: Array[Color] = [
 		Color(0.72, 0.14, 0.10), Color(0.08, 0.20, 0.64),
 		Color(0.82, 0.79, 0.67), Color(0.14, 0.15, 0.16)
 	]
 	for index in range(positions.size()):
-		_add_parked_scooter("Parked_Scooter_%02d" % index, positions[index], colors[index % colors.size()], index % 2 == 0)
+		_add_parked_scooter("Parked_Scooter_%02d" % index, positions[index], colors[index % colors.size()], index % 2 == 0, index >= 4 && index <= 5)
 
 
-func _add_parked_scooter(node_name: String, position: Vector3, body_color: Color, scooter: bool) -> void:
+func _add_parked_scooter(node_name: String, position: Vector3, body_color: Color, scooter: bool, horizontal: bool = false) -> void:
 	var bike := Node3D.new()
 	bike.name = node_name
 	bike.position = position
-	bike.rotation.y = PI * 0.5
+	bike.rotation.y = PI * 0.5 if horizontal else 0.0
 	add_child(bike)
 	_add_cylinder(bike, "Front_Wheel", 0.34, 0.34, 0.16, Vector3(0.0, 0.36, 0.88), Color(0.035, 0.04, 0.045), true)
 	_add_cylinder(bike, "Rear_Wheel", 0.34, 0.34, 0.16, Vector3(0.0, 0.36, -0.82), Color(0.035, 0.04, 0.045), true)
@@ -217,9 +217,9 @@ func _add_parked_scooter(node_name: String, position: Vector3, body_color: Color
 
 
 func _create_bus_stops() -> void:
-	_add_bus_stop("Central_Bus_Stop", Vector3(42.0, 0.0, -260.0))
-	_add_bus_stop("South_Bus_Stop", Vector3(-40.0, 0.0, 2440.0))
-	_add_bus_stop("Navi_Bus_Stop", Vector3(4380.0, 0.0, -2450.0))
+	_add_bus_stop("Central_Bus_Stop", Vector3(12.8, 0.0, -260.0))
+	_add_bus_stop("South_Bus_Stop", Vector3(257.4, 0.0, 2440.0))
+	_add_bus_stop("Navi_Bus_Stop", Vector3(4442.4, 0.0, -2450.0))
 
 
 func _add_bus_stop(node_name: String, position: Vector3) -> void:
@@ -227,10 +227,10 @@ func _add_bus_stop(node_name: String, position: Vector3) -> void:
 	shelter.name = node_name
 	shelter.position = position
 	add_child(shelter)
-	_add_box(shelter, "Shelter_Base", Vector3(5.8, 0.18, 2.0), Vector3(0.0, 0.10, 0.0), Color(0.42, 0.43, 0.41))
-	_add_box(shelter, "Shelter_Roof", Vector3(6.0, 0.22, 2.2), Vector3(0.0, 2.65, 0.0), Color(0.13, 0.30, 0.42))
+	_add_box(shelter, "Shelter_Base", Vector3(3.5, 0.18, 2.0), Vector3(0.0, 0.10, 0.0), Color(0.42, 0.43, 0.41))
+	_add_box(shelter, "Shelter_Roof", Vector3(3.7, 0.22, 2.2), Vector3(0.0, 2.65, 0.0), Color(0.13, 0.30, 0.42))
 	for side in [-1.0, 1.0]:
-		_add_cylinder(shelter, "Shelter_Pillar", 0.09, 0.09, 2.5, Vector3(side * 2.7, 1.35, 0.0), Color(0.68, 0.69, 0.66))
+		_add_cylinder(shelter, "Shelter_Pillar", 0.09, 0.09, 2.5, Vector3(side * 1.55, 1.35, 0.0), Color(0.68, 0.69, 0.66))
 	_add_label(shelter, "BUS STOP", Vector3(0.0, 2.15, 0.0), Color(0.95, 0.84, 0.38), 26)
 
 
