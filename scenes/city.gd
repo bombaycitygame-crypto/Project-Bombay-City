@@ -1108,7 +1108,7 @@ func _add_box_visual(parent: Node3D, node_name: String, dimensions: Vector3, wor
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	visual.mesh = mesh
-	visual.position = position
+	visual.position = world_position
 	visual.material_override = _make_material(color, 0.90, 0.0)
 	parent.add_child(visual)
 	return visual
