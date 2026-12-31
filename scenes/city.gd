@@ -1090,8 +1090,8 @@ func _create_commercial_landmarks(parent: Node3D) -> void:
 	var factory_center := Vector2(4450.0, 100.0)
 	_add_special_solid(parent, "East_Mumbai_Manufacturing_Plant", Vector3(factory_center.x, 0.0, factory_center.y), Vector3(82.0, 24.0, 60.0), Color(0.48, 0.52, 0.50))
 	_add_special_solid(parent, "East_Mumbai_Dispatch_Warehouse", Vector3(factory_center.x, 0.0, factory_center.y + 43.0), Vector3(70.0, 15.0, 28.0), Color(0.58, 0.57, 0.51))
-	_add_special_solid(parent, "East_Mumbai_Factory_Stack_A", Vector3(factory_center.x - 28.0, 0.0, factory_center.y - 20.0), Vector3(7.0, 38.0, 7.0), Color(0.39, 0.42, 0.41))
-	_add_special_solid(parent, "East_Mumbai_Factory_Stack_B", Vector3(factory_center.x - 10.0, 0.0, factory_center.y - 20.0), Vector3(7.0, 31.0, 7.0), Color(0.43, 0.44, 0.41))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_A", Vector3(factory_center.x - 28.0, 24.0, factory_center.y - 20.0), Vector3(7.0, 38.0, 7.0), Color(0.39, 0.42, 0.41))
+	_add_special_solid(parent, "East_Mumbai_Factory_Stack_B", Vector3(factory_center.x - 10.0, 24.0, factory_center.y - 20.0), Vector3(7.0, 31.0, 7.0), Color(0.43, 0.44, 0.41))
 	_add_box_visual(parent, "East_Factory_Loading_Bay_Red", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x - 18.0, 6.0, factory_center.y + 30.3), Color(0.68, 0.22, 0.13))
 	_add_box_visual(parent, "East_Factory_Loading_Bay_Blue", Vector3(25.0, 7.0, 0.24), Vector3(factory_center.x + 18.0, 6.0, factory_center.y + 30.3), Color(0.16, 0.34, 0.53))
 
