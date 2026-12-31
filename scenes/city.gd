@@ -337,12 +337,12 @@ func _is_reserved_civic_lot(x: float, z: float) -> bool:
 	# Keep dedicated commercial and industrial landmarks free of random lot
 	# placement so the large destinations have clear footprints and access.
 	var reserved_areas: Array[Dictionary] = [
-		{"center": Vector2(-4200.0, -1185.0), "half": Vector2(54.0, 44.0)},
-		{"center": Vector2(1020.0, 1020.0), "half": Vector2(58.0, 48.0)},
-		{"center": Vector2(345.0, 2470.0), "half": Vector2(52.0, 42.0)},
-		{"center": Vector2(4450.0, 100.0), "half": Vector2(62.0, 48.0)},
-		{"center": Vector2(4885.0, -1935.0), "half": Vector2(56.0, 46.0)},
-		{"center": Vector2(3110.0, -3185.0), "half": Vector2(52.0, 42.0)}
+		{"center": Vector2(-4200.0, -1185.0), "half": Vector2(64.0, 76.0)},
+		{"center": Vector2(1020.0, 1020.0), "half": Vector2(68.0, 78.0)},
+		{"center": Vector2(345.0, 2470.0), "half": Vector2(62.0, 72.0)},
+		{"center": Vector2(4450.0, 100.0), "half": Vector2(104.0, 78.0)},
+		{"center": Vector2(4885.0, -1935.0), "half": Vector2(66.0, 76.0)},
+		{"center": Vector2(3110.0, -3185.0), "half": Vector2(62.0, 72.0)}
 	]
 	for area in reserved_areas:
 		var area_center: Vector2 = area["center"]
