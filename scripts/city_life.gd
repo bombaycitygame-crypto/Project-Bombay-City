@@ -93,23 +93,41 @@ func _build_traffic() -> void:
 		Color(0.72, 0.72, 0.69), Color(0.12, 0.43, 0.28)
 	]
 	var vehicle_types: Array[String] = ["auto", "motorbike", "car", "delivery", "bus", "car", "motorbike"]
-	for index in range(21):
+	for index in range(42):
 		var route_index := index % _vehicle_routes.size()
 		var route := _vehicle_routes[route_index]
 		var route_length := _route_length(route)
 		var local_index := int(index / _vehicle_routes.size())
-		var distance := route_length * (float(local_index) + 0.35) / 3.0
 		var vehicle_type := vehicle_types[(route_index + local_index * 2) % vehicle_types.size()]
 		var vehicle_color := Color(0.88, 0.66, 0.12) if vehicle_type == "auto" else vehicle_colors[index % vehicle_colors.size()]
 		var vehicle := _make_vehicle(index, vehicle_color, vehicle_type)
 		add_child(vehicle)
+		var cruise_speed := _rng.randf_range(11.0, 16.0)
+		var vehicle_length := 4.3
+		match vehicle_type:
+			"auto":
+				cruise_speed = _rng.randf_range(8.0, 12.0)
+				vehicle_length = 2.8
+			"motorbike":
+				cruise_speed = _rng.randf_range(12.0, 17.0)
+				vehicle_length = 1.9
+			"delivery":
+				cruise_speed = _rng.randf_range(8.5, 12.0)
+				vehicle_length = 5.0
+			"bus":
+				cruise_speed = _rng.randf_range(7.0, 10.0)
+				vehicle_length = 8.0
+		var initial_distance := route_length * (float(local_index) + 0.35) / 6.0
 		_vehicles.append({
 			"node": vehicle,
 			"route": route,
-			"distance": distance,
-			"speed": _rng.randf_range(6.5, 10.5) if vehicle_type == "bus" else _rng.randf_range(8.0, 13.0),
+			"route_id": route_index,
+			"distance": initial_distance,
+			"speed": cruise_speed,
+			"current_speed": cruise_speed,
 			"length": route_length,
-			"lane_offset": -2.2 if local_index % 2 == 0 else 2.2,
+			"vehicle_length": vehicle_length,
+			"lane_offset": -3.2 if local_index % 2 == 0 else 3.2,
 			"vehicle_type": vehicle_type
 		})
 
@@ -232,7 +250,7 @@ func _build_pedestrians() -> void:
 		Color(0.50, 0.30, 0.20), Color(0.62, 0.39, 0.25),
 		Color(0.72, 0.48, 0.32), Color(0.42, 0.25, 0.17)
 	]
-	for index in range(30):
+	for index in range(60):
 		var route_index := index % _pedestrian_routes.size()
 		var route := _ping_pong_route(_pedestrian_routes[route_index])
 		if index < _pedestrian_routes.size():
@@ -245,12 +263,15 @@ func _build_pedestrians() -> void:
 			is_woman
 		)
 		add_child(npc)
+		var pedestrian_length := _route_length(route)
+		var pedestrian_slot := int(index / _pedestrian_routes.size())
+		var distance_fraction := (float(pedestrian_slot) + _rng.randf_range(0.12, 0.78)) / 6.0
 		_pedestrians.append({
 			"node": npc,
 			"route": route,
-			"distance": _rng.randf_range(0.0, _route_length(route)),
-			"speed": _rng.randf_range(1.0, 1.65),
-			"length": _route_length(route),
+			"distance": pedestrian_length * distance_fraction,
+			"speed": _rng.randf_range(1.0, 1.75),
+			"length": pedestrian_length,
 			"gait_phase": _rng.randf_range(0.0, TAU)
 		})
 
@@ -361,25 +382,81 @@ func _make_pedestrian(index: int, shirt_color: Color, skin_color: Color, is_woma
 
 
 func _update_agents(agents: Array[Dictionary], delta: float) -> void:
+	# Snapshot vehicle positions before moving any driver this frame.
+	var traffic_snapshot: Array[Dictionary] = []
+	for snapshot_agent in agents:
+		var snapshot_actor := snapshot_agent.get("node") as Node3D
+		if snapshot_actor == null or not snapshot_actor.is_in_group("city_traffic"):
+			continue
+		traffic_snapshot.append({
+			"node": snapshot_actor,
+			"route_id": int(snapshot_agent.get("route_id", -1)),
+			"distance": float(snapshot_agent.get("distance", 0.0)),
+			"lane_offset": float(snapshot_agent.get("lane_offset", 0.0)),
+			"vehicle_length": float(snapshot_agent.get("vehicle_length", 4.0))
+		})
+
 	for agent in agents:
 		var route: PackedVector3Array = agent["route"]
 		var route_length: float = float(agent["length"])
 		var actor := agent["node"] as Node3D
-		var next_distance := fposmod(float(agent["distance"]) + float(agent["speed"]) * delta, route_length)
+		var current_distance := float(agent["distance"])
+		var next_distance := current_distance
+
+		if actor.is_in_group("city_traffic"):
+			var desired_speed := float(agent["speed"])
+			var current_speed := float(agent.get("current_speed", desired_speed))
+			var route_id := int(agent.get("route_id", -1))
+			var lane_offset := float(agent.get("lane_offset", 0.0))
+			var nearest_gap := INF
+			var nearest_vehicle_length := 4.0
+
+			for other in traffic_snapshot:
+				if other["node"] == actor:
+					continue
+				if int(other["route_id"]) != route_id:
+					continue
+				if absf(float(other["lane_offset"]) - lane_offset) > 0.25:
+					continue
+				var gap := fposmod(float(other["distance"]) - current_distance, route_length)
+				if gap > 0.05 and gap < route_length * 0.5 and gap < nearest_gap:
+					nearest_gap = gap
+					nearest_vehicle_length = float(other["vehicle_length"])
+
+			var safe_gap := 0.0
+			var target_speed := desired_speed
+			if is_instance_valid(_player) and actor.global_position.distance_to(_player.global_position) < 9.0:
+				target_speed = 0.0
+
+			if nearest_gap < INF:
+				# One metre of bumper clearance, based on the lengths of both vehicles.
+				safe_gap = (float(agent.get("vehicle_length", 4.0)) + nearest_vehicle_length) * 0.5 + 1.0
+				var braking_window := safe_gap + maxf(6.0, current_speed * 1.4)
+				if nearest_gap <= safe_gap:
+					target_speed = 0.0
+				elif nearest_gap < braking_window:
+					var headway_ratio := clampf((nearest_gap - safe_gap) / maxf(braking_window - safe_gap, 0.1), 0.0, 1.0)
+					target_speed = minf(target_speed, desired_speed * headway_ratio)
+
+			var response := 18.0 if target_speed < current_speed else 5.0
+			current_speed = move_toward(current_speed, target_speed, response * delta)
+			var advance := current_speed * delta
+			if nearest_gap < INF:
+				advance = minf(advance, maxf(0.0, nearest_gap - safe_gap))
+			next_distance = fposmod(current_distance + advance, route_length)
+			agent["current_speed"] = current_speed
+			agent["distance"] = next_distance
+		else:
+			next_distance = fposmod(current_distance + float(agent["speed"]) * delta, route_length)
+			agent["distance"] = next_distance
+
 		var sample := _sample_route(route, next_distance)
 		var direction: Vector3 = sample["direction"]
 		var target_position: Vector3 = sample["position"]
-
 		if actor.is_in_group("city_traffic"):
-			var lane_offset: float = float(agent.get("lane_offset", 0.0))
 			var lane_side := Vector3(-direction.z, 0.0, direction.x).normalized()
-			target_position += lane_side * lane_offset
-			# Basic player-awareness: traffic eases to a stop near Danny instead
-			# of driving directly through the playable character.
-			if is_instance_valid(_player) and target_position.distance_to(_player.global_position) < 7.0:
-				continue
+			target_position += lane_side * float(agent.get("lane_offset", 0.0))
 
-		agent["distance"] = next_distance
 		actor.position = target_position
 		if direction.length_squared() > 0.001:
 			var desired_yaw := atan2(direction.x, direction.z)
