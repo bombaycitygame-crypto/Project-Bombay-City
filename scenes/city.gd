@@ -106,13 +106,13 @@ func _create_ocean() -> void:
 	_add_water_patch("Arabian_Sea_South", Vector3(0.0, WATER_Y, 5500.0), Vector3(WORLD_WIDTH, 0.35, 1000.0), water_color)
 
 
-func _add_water_patch(patch_name: String, position: Vector3, dimensions: Vector3, water_color: Color) -> void:
+func _add_water_patch(patch_name: String, world_position: Vector3, dimensions: Vector3, water_color: Color) -> void:
 	var ocean := MeshInstance3D.new()
 	ocean.name = patch_name
 	var ocean_mesh := BoxMesh.new()
 	ocean_mesh.size = dimensions
 	ocean.mesh = ocean_mesh
-	ocean.position = position
+	ocean.position = world_position
 	ocean.material_override = _make_material(water_color, 0.22, 0.18)
 	_world_root.add_child(ocean)
 
@@ -718,14 +718,14 @@ func _forest_green(index: int) -> Color:
 	return greens[index % greens.size()]
 
 
-func _add_flat_ellipsoid(parent: Node3D, node_name: String, position: Vector3, scale_value: Vector3, color: Color) -> void:
+func _add_flat_ellipsoid(parent: Node3D, node_name: String, world_position: Vector3, scale_value: Vector3, color: Color) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
 	visual.mesh = mesh
-	visual.position = position
+	visual.position = world_position
 	visual.scale = scale_value
 	visual.material_override = _make_material(color, 0.25, 0.0)
 	parent.add_child(visual)
@@ -881,21 +881,21 @@ func _add_special_solid(parent: Node3D, node_name: String, center: Vector3, dime
 	body.add_child(visual)
 
 
-func _add_emissive_sign(parent: Node3D, node_name: String, position: Vector3, dimensions: Vector3, color: Color) -> void:
-	var sign := MeshInstance3D.new()
-	sign.name = node_name
+func _add_emissive_sign(parent: Node3D, node_name: String, world_position: Vector3, dimensions: Vector3, color: Color) -> void:
+	var sign_mesh := MeshInstance3D.new()
+	sign_mesh.name = node_name
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
-	sign.mesh = mesh
-	sign.position = position
+	sign_mesh.mesh = mesh
+	sign_mesh.position = world_position
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.emission_enabled = true
 	material.emission = color
 	material.emission_energy_multiplier = 1.3
 	material.roughness = 0.45
-	sign.material_override = material
-	parent.add_child(sign)
+	sign_mesh.material_override = material
+	parent.add_child(sign_mesh)
 
 
 # -----------------------------------------------------------------------------
@@ -1068,8 +1068,8 @@ func _make_vertex_color_material() -> StandardMaterial3D:
 	return material
 
 
-func _scaled_transform(position: Vector3, dimensions: Vector3) -> Transform3D:
-	return Transform3D(Basis.from_scale(dimensions), position)
+func _scaled_transform(world_position: Vector3, dimensions: Vector3) -> Transform3D:
+	return Transform3D(Basis.from_scale(dimensions), world_position)
 
 
 func _append_box_faces(faces: PackedVector3Array, center: Vector3, size: Vector3) -> void:
@@ -1102,7 +1102,7 @@ func _add_concave_collision(parent: Node3D, collision_name: String, faces: Packe
 	body.add_child(collision)
 
 
-func _add_box_visual(parent: Node3D, node_name: String, dimensions: Vector3, position: Vector3, color: Color) -> MeshInstance3D:
+func _add_box_visual(parent: Node3D, node_name: String, dimensions: Vector3, world_position: Vector3, color: Color) -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	var mesh := BoxMesh.new()
