@@ -1,12 +1,12 @@
 extends Node3D
 
-# Lightweight visible city-life prototype: looping cars on the central road
-# grid and pedestrians walking along the central sidewalks.
-# This is a blockout simulation, not production traffic AI yet.
+# Mumbai street-life prototype: mixed Indian traffic, lane offsets and animated
+# pedestrians on district footpaths. This remains a scalable blockout AI layer.
 
 var _vehicles: Array[Dictionary] = []
 var _pedestrians: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
+var _player: CharacterBody3D
 
 var _vehicle_routes: Array[PackedVector3Array] = [
 	# Central grid loops.
@@ -73,9 +73,12 @@ var _pedestrian_routes: Array[PackedVector3Array] = [
 
 func _ready() -> void:
 	_rng.seed = 20261231
+	var scene_root := get_tree().current_scene
+	if scene_root != null:
+		_player = scene_root.find_child("Danny", true, false) as CharacterBody3D
 	_build_traffic()
 	_build_pedestrians()
-	print("Bombay City life: %d traffic vehicles and %d pedestrians spawned." % [_vehicles.size(), _pedestrians.size()])
+	print("Bombay City life: %d mixed traffic vehicles and %d pedestrians spawned." % [_vehicles.size(), _pedestrians.size()])
 
 
 func _process(delta: float) -> void:
@@ -89,70 +92,124 @@ func _build_traffic() -> void:
 		Color(0.82, 0.76, 0.59), Color(0.12, 0.13, 0.15),
 		Color(0.72, 0.72, 0.69), Color(0.12, 0.43, 0.28)
 	]
-	for index in range(15):
+	var vehicle_types: Array[String] = ["auto", "motorbike", "car", "delivery", "bus", "car", "motorbike"]
+	for index in range(21):
 		var route_index := index % _vehicle_routes.size()
 		var route := _vehicle_routes[route_index]
 		var route_length := _route_length(route)
-		var distance := route_length * float(index) / 10.0
-		var vehicle_color := Color(0.88, 0.66, 0.12) if index % 3 == 2 else vehicle_colors[index % vehicle_colors.size()]
-		var vehicle := _make_vehicle(index, vehicle_color, index % 3 == 2)
+		var local_index := int(index / _vehicle_routes.size())
+		var distance := route_length * (float(local_index) + 0.35) / 3.0
+		var vehicle_type := vehicle_types[index % vehicle_types.size()]
+		var vehicle_color := Color(0.88, 0.66, 0.12) if vehicle_type == "auto" else vehicle_colors[index % vehicle_colors.size()]
+		var vehicle := _make_vehicle(index, vehicle_color, vehicle_type)
 		add_child(vehicle)
 		_vehicles.append({
 			"node": vehicle,
 			"route": route,
 			"distance": distance,
-			"speed": _rng.randf_range(8.0, 13.0),
-			"length": route_length
+			"speed": _rng.randf_range(6.5, 10.5) if vehicle_type == "bus" else _rng.randf_range(8.0, 13.0),
+			"length": route_length,
+			"lane_offset": -2.2 if local_index % 2 == 0 else 2.2,
+			"vehicle_type": vehicle_type
 		})
 
 
-func _make_vehicle(index: int, body_color: Color, is_auto: bool = false) -> Node3D:
+func _make_vehicle(index: int, body_color: Color, vehicle_type: String) -> Node3D:
 	var root := Node3D.new()
-	root.name = "Traffic_Car_%02d" % index
+	root.name = "Mumbai_Traffic_%02d_%s" % [index, vehicle_type]
 	root.add_to_group("city_traffic")
 
-	var body := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(1.55, 0.82, 2.8) if is_auto else Vector3(2.0, 0.82, 4.0)
-	body.mesh = body_mesh
-	body.position = Vector3(0.0, 0.78, 0.0)
-	body.material_override = _material(body_color, 0.55)
-	root.add_child(body)
+	if vehicle_type == "motorbike":
+		_add_bike_wheel(root, Vector3(0.0, 0.38, 0.94))
+		_add_bike_wheel(root, Vector3(0.0, 0.38, -0.92))
+		_add_vehicle_box(root, "Motorcycle_Frame", Vector3(0.38, 0.34, 1.45), Vector3(0.0, 0.72, 0.0), Color(0.12, 0.13, 0.14))
+		_add_vehicle_box(root, "Motorcycle_Fuel_Tank", Vector3(0.56, 0.48, 0.62), Vector3(0.0, 1.08, 0.12), body_color)
+		_add_vehicle_box(root, "Motorcycle_Seat", Vector3(0.46, 0.15, 0.78), Vector3(0.0, 1.16, -0.38), Color(0.08, 0.08, 0.09))
+		_add_vehicle_box(root, "Motorcycle_Handlebar", Vector3(0.95, 0.08, 0.12), Vector3(0.0, 1.35, 0.67), Color(0.12, 0.13, 0.13))
+		var rider := MeshInstance3D.new()
+		var rider_mesh := CapsuleMesh.new()
+		rider_mesh.radius = 0.22
+		rider_mesh.height = 0.86
+		rider.mesh = rider_mesh
+		rider.position = Vector3(0.0, 1.65, -0.12)
+		rider.material_override = _material(Color(0.10, 0.22, 0.38), 0.9)
+		root.add_child(rider)
+		var rider_head := MeshInstance3D.new()
+		var rider_head_mesh := SphereMesh.new()
+		rider_head_mesh.radius = 0.16
+		rider_head_mesh.height = 0.32
+		rider_head.mesh = rider_head_mesh
+		rider_head.position = Vector3(0.0, 2.22, 0.02)
+		rider_head.material_override = _material(Color(0.55, 0.34, 0.23), 0.9)
+		root.add_child(rider_head)
+		return root
 
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.25, 0.82, 1.55) if is_auto else Vector3(1.55, 0.72, 1.82)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0.0, 1.55, -0.05) if is_auto else Vector3(0.0, 1.48, -0.12)
-	cabin.material_override = _material(Color(0.12, 0.22, 0.29), 0.24)
-	root.add_child(cabin)
+	var body_size := Vector3(2.0, 0.82, 4.0)
+	var body_y := 0.78
+	var cabin_size := Vector3(1.55, 0.72, 1.82)
+	var cabin_y := 1.48
+	if vehicle_type == "auto":
+		body_size = Vector3(1.55, 0.82, 2.8)
+		body_y = 0.78
+		cabin_size = Vector3(1.25, 0.82, 1.55)
+		cabin_y = 1.55
+	elif vehicle_type == "bus":
+		body_size = Vector3(2.75, 2.35, 8.0)
+		body_y = 1.40
+		cabin_size = Vector3(2.55, 1.15, 6.55)
+		cabin_y = 2.35
+	elif vehicle_type == "delivery":
+		body_size = Vector3(2.1, 1.05, 4.9)
+		body_y = 0.95
+		cabin_size = Vector3(1.85, 0.92, 2.0)
+		cabin_y = 1.70
 
-	var bumper := MeshInstance3D.new()
-	var bumper_mesh := BoxMesh.new()
-	bumper_mesh.size = Vector3(1.82, 0.18, 0.20)
-	bumper.mesh = bumper_mesh
-	bumper.position = Vector3(0.0, 0.42, 2.02)
-	bumper.material_override = _material(Color(0.18, 0.18, 0.18), 0.78)
-	root.add_child(bumper)
+	_add_vehicle_box(root, "Vehicle_Body", body_size, Vector3(0.0, body_y, 0.0), body_color)
+	_add_vehicle_box(root, "Vehicle_Glass_Cabin", cabin_size, Vector3(0.0, cabin_y, -0.12), Color(0.12, 0.22, 0.29))
+	_add_vehicle_box(root, "Front_Bumper", Vector3(body_size.x * 0.88, 0.18, 0.20), Vector3(0.0, 0.42, body_size.z * 0.5), Color(0.18, 0.18, 0.18))
+	_add_vehicle_box(root, "Rear_Bumper", Vector3(body_size.x * 0.88, 0.18, 0.20), Vector3(0.0, 0.42, -body_size.z * 0.5), Color(0.18, 0.18, 0.18))
 
-	var wheel_positions: Array[Vector3] = []
-	if is_auto:
-		wheel_positions = [Vector3(0.0, 0.38, 0.92), Vector3(-0.68, 0.38, -0.70), Vector3(0.68, 0.38, -0.70)]
-	else:
-		wheel_positions = [Vector3(-1.02, 0.39, -1.30), Vector3(1.02, 0.39, -1.30), Vector3(-1.02, 0.39, 1.30), Vector3(1.02, 0.39, 1.30)]
-	for wheel_position in wheel_positions:
-		var wheel := MeshInstance3D.new()
-		var wheel_mesh := CylinderMesh.new()
-		wheel_mesh.top_radius = 0.34 if is_auto else 0.38
-		wheel_mesh.bottom_radius = wheel_mesh.top_radius
-		wheel_mesh.height = 0.24 if is_auto else 0.28
-		wheel.mesh = wheel_mesh
-		wheel.rotation.z = PI * 0.5
-		wheel.position = wheel_position
-		wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.96)
-		root.add_child(wheel)
-
+	var wheel_z := body_size.z * 0.32
+	var wheel_y := 0.40 if vehicle_type != "bus" else 0.56
+	var wheel_x := body_size.x * 0.51
+	for side in [-1.0, 1.0]:
+		for axle in [-1.0, 1.0]:
+			_add_vehicle_wheel(root, Vector3(side * wheel_x, wheel_y, axle * wheel_z), 0.38 if vehicle_type != "bus" else 0.50)
+	if vehicle_type == "auto":
+		_add_vehicle_wheel(root, Vector3(0.0, 0.38, body_size.z * 0.42), 0.34)
+	elif vehicle_type == "bus":
+		for window_index in range(5):
+			var window_z := -2.5 + float(window_index) * 1.25
+			for side in [-1.0, 1.0]:
+				_add_vehicle_box(root, "Bus_Side_Window", Vector3(0.08, 0.76, 0.88), Vector3(side * 1.39, 2.05, window_z), Color(0.07, 0.19, 0.27))
+	_add_vehicle_box(root, "Headlight_Left", Vector3(0.28, 0.18, 0.08), Vector3(-body_size.x * 0.30, body_y, body_size.z * 0.5 + 0.06), Color(0.96, 0.86, 0.56))
+	_add_vehicle_box(root, "Headlight_Right", Vector3(0.28, 0.18, 0.08), Vector3(body_size.x * 0.30, body_y, body_size.z * 0.5 + 0.06), Color(0.96, 0.86, 0.56))
 	return root
+
+
+func _add_vehicle_box(parent: Node3D, node_name: String, dimensions: Vector3, position: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	mesh_instance.position = position
+	mesh_instance.material_override = _material(color, 0.68)
+	parent.add_child(mesh_instance)
+
+
+func _add_vehicle_wheel(parent: Node3D, position: Vector3, radius: float) -> void:
+	var wheel := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = 0.24
+	mesh.radial_segments = 10
+	wheel.mesh = mesh
+	wheel.rotation.z = PI * 0.5
+	wheel.position = position
+	wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.96)
+	parent.add_child(wheel)
 
 
 func _build_pedestrians() -> void:
