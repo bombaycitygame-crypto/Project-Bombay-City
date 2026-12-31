@@ -527,22 +527,49 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 	var center: Vector2 = spec["center"]
 	var size: Vector2 = spec["size"]
 	var spacing: float = float(spec["spacing"])
-	var rows := int(floor(size.y / spacing))
-	var columns := int(floor(size.x / spacing))
+	var road_spacing: float = float(spec["road_spacing"])
+	var road_width: float = float(spec["road_width"])
+	var min_x := center.x - size.x * 0.5
+	var min_z := center.y - size.y * 0.5
+	var max_x := center.x + size.x * 0.5
+	var max_z := center.y + size.y * 0.5
+	var setback := maxf(road_width * 0.5 + 4.0, 30.0 if str(spec["name"]) != "Dharavi" else 7.0)
 	var candidates: Array[Vector2] = []
-	for row in range(rows):
-		for column in range(columns):
-			var x := center.x - size.x * 0.5 + (float(column) + 0.5) * spacing
-			var z := center.y - size.y * 0.5 + (float(row) + 0.5) * spacing
-			if _near_local_road(x, z, center, size, float(spec["road_spacing"]), float(spec["road_width"])):
+
+	# Build lots inside each road-bounded city block. Lot centres are inset
+	# from both road edges by a controlled setback, instead of using a global
+	# grid whose first row was either overlapping roads or sitting far away.
+	var block_columns := int(ceil(size.x / road_spacing))
+	var block_rows := int(ceil(size.y / road_spacing))
+	for block_x in range(block_columns):
+		var block_start_x := min_x + float(block_x) * road_spacing
+		var block_width := minf(road_spacing, max_x - block_start_x)
+		var usable_width := block_width - setback * 2.0
+		if usable_width < 1.0:
+			continue
+		var lot_columns := maxi(1, int(floor(usable_width / spacing)) + 1)
+		var lot_step_x := usable_width / float(maxi(1, lot_columns - 1))
+		for block_z in range(block_rows):
+			var block_start_z := min_z + float(block_z) * road_spacing
+			var block_depth := minf(road_spacing, max_z - block_start_z)
+			var usable_depth := block_depth - setback * 2.0
+			if usable_depth < 1.0:
 				continue
-			# Keep buildings out of the main inter-district arterial corridors.
-			# This prevents connector roads from terminating inside building lots.
-			if _near_major_road(x, z, 6.0):
-				continue
-			if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
-				continue
-			candidates.append(Vector2(x, z))
+			var lot_rows := maxi(1, int(floor(usable_depth / spacing)) + 1)
+			var lot_step_z := usable_depth / float(maxi(1, lot_rows - 1))
+			for row in range(lot_rows):
+				for column in range(lot_columns):
+					var x := block_start_x + setback + float(column) * lot_step_x
+					var z := block_start_z + setback + float(row) * lot_step_z
+					if _near_local_road(x, z, center, size, road_spacing, road_width):
+						continue
+					# Preserve a slim service verge beside expressways while
+					# allowing normal urban buildings to front smaller streets.
+					if _near_major_road(x, z, 6.0):
+						continue
+					if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
+						continue
+					candidates.append(Vector2(x, z))
 	_shuffle_vector2_array(candidates)
 
 	var body_transforms: Array[Transform3D] = []
