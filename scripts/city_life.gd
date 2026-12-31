@@ -424,9 +424,13 @@ func _update_agents(agents: Array[Dictionary], delta: float) -> void:
 					nearest_vehicle_length = float(other["vehicle_length"])
 
 			var safe_gap := 0.0
+			var player_stop_gap := INF
 			var target_speed := desired_speed
-			if is_instance_valid(_player) and actor.global_position.distance_to(_player.global_position) < 9.0:
-				target_speed = 0.0
+			if is_instance_valid(_player):
+				var distance_to_danny := actor.global_position.distance_to(_player.global_position)
+				if distance_to_danny < 9.0:
+					target_speed = 0.0
+					player_stop_gap = maxf(0.0, distance_to_danny - 5.0)
 
 			if nearest_gap < INF:
 				# One metre of bumper clearance, based on the lengths of both vehicles.
@@ -443,6 +447,8 @@ func _update_agents(agents: Array[Dictionary], delta: float) -> void:
 			var advance := current_speed * delta
 			if nearest_gap < INF:
 				advance = minf(advance, maxf(0.0, nearest_gap - safe_gap))
+			if player_stop_gap < INF:
+				advance = minf(advance, player_stop_gap)
 			next_distance = fposmod(current_distance + advance, route_length)
 			agent["current_speed"] = current_speed
 			agent["distance"] = next_distance
