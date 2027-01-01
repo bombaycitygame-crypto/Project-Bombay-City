@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://player.gd" id="1"]
 
 [sub_resource type="CapsuleShape3D" id="PlayerCollider"]
-radius = 0.38
-height = 1.8
+radius = 0.30
+height = 1.55
 
 [sub_resource type="CapsuleMesh" id="TorsoMesh"]
 radius = 0.29
@@ -47,7 +47,10 @@ albedo_color = Color(0.035, 0.04, 0.045, 1)
 roughness = 0.95
 
 [node name="Danny" type="CharacterBody3D"]
-script = ExtResource("1")
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 0.8
+floor_max_angle = 0.907571
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("PlayerCollider")
