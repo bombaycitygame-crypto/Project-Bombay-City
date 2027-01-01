@@ -4,7 +4,7 @@
 
 - Branch: https://github.com/bombaycitygame-crypto/Project-Bombay-City/tree/fix/connected-world-v2-2
 - Pull request: https://github.com/bombaycitygame-crypto/Project-Bombay-City/pull/1
-- Build identifier: `2027-01-01-BOMBAY-CITY-MASTER-MAP-V5`
+- Build identifier: `2027-01-01-BOMBAY-CITY-MASTER-MAP-V6`
 
 This is a low-poly procedural development build. V5 reorganises the playable urban footprint to follow the approved reference-map layout. It remains a procedural game-world build, not a finished high-detail imported-asset city.
 
@@ -23,6 +23,26 @@ This is a low-poly procedural development build. V5 reorganises the playable urb
 - Tap/click or press M to open the expanded city overview; Escape closes it.
 - The full map includes neighbourhood blocks, building footprints, local road grids, arterial roads, railway/metro lines, labels, landmark points, and a legend.
 - The GPS includes the 7,000 building / 3,000 small-structure targets, sixteen districts and 125 km² world footprint.
+
+## What's included in V6
+
+### Danny traversal and collision
+- Default walk speed increased from 8 to 12 m/s.
+- Ctrl run speed set to 24 m/s; Shift sprint speed set to 34 m/s.
+- Steering rate reduced from 155 to 105 degrees/second for smoother turns.
+- A short downward ground probe and increased floor snap improve walking across small terrain/road height changes.
+- Danny's collision capsule is slightly narrower and shorter than V5; his player collision mask is limited to the world geometry layer.
+
+### City infill
+- Added 10 additional low-rise infill neighbourhood clusters in the spaces between existing named districts.
+- These structures have visible walls, roofs, facade windows and building collision.
+- Added ground detail patches outside the reserved forest, airport and port footprints.
+- The generated infill count is logged separately from the original 7,000 district-building target.
+
+### Expanded GPS map
+- The full overview now uses a city-wide urban backdrop of small building-blocks and street channels before overlaying the real landmass polygons, district grids and major routes.
+- Forest, airport and port are excluded from this urban backdrop.
+- Compact GPS still follows Danny's position and heading.
 
 ## What's included in V4
 
