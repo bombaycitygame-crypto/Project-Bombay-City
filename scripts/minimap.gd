@@ -311,7 +311,8 @@ func _draw_urban_backdrop(map_rect: Rect2) -> void:
 			if in_forest or in_airport or in_port:
 				continue
 			var variation := int(x_index * 7 + z_index * 3) % 4
-			var building_tone := [Color(0.36, 0.42, 0.34, 0.98), Color(0.39, 0.44, 0.36, 0.98), Color(0.34, 0.40, 0.33, 0.98), Color(0.41, 0.45, 0.37, 0.98)][variation]
+			var building_palette: Array[Color] = [Color(0.36, 0.42, 0.34, 0.98), Color(0.39, 0.44, 0.36, 0.98), Color(0.34, 0.40, 0.33, 0.98), Color(0.41, 0.45, 0.37, 0.98)]
+			var building_tone: Color = building_palette[variation]
 			draw_rect(cell_rect, building_tone, true)
 			# Small road channels between all city blocks.
 			var road_a := _world_to_full_map(Vector2(world_x + cell_width - 2.0, world_z), map_rect)
