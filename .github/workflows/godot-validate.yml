@@ -19,8 +19,25 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Import project resources and parse scripts
-        run: godot --headless --editor --path . --import
+      - name: Import resources and fail on script parse errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-import.log; then
+            echo "Godot reported a script parse/load error during import."
+            exit 1
+          fi
 
-      - name: Launch main scene in headless mode
-        run: godot --headless --path . --quit-after 120
+      - name: Launch main scene and verify world generation
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 120 2>&1 | tee /tmp/godot-run.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Building target not reached|Small-structure target not reached|WARNING: District" /tmp/godot-run.log; then
+            echo "Godot reported a script or world-generation error."
+            exit 1
+          fi
+          grep -F "Building placements: 7000 / 7000 target" /tmp/godot-run.log
+          grep -F "Small-structure placements: 3000 / 3000 target" /tmp/godot-run.log
+          grep -F "World design envelope: 12.5 km x 10.0 km = 125.0 km2" /tmp/godot-run.log
