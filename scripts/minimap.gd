@@ -331,11 +331,11 @@ func _draw_full_district_blocks(map_rect: Rect2, district: Dictionary) -> void:
 						lerpf(block_start.x, block_end.x, 0.28 + float(column) * 0.44),
 						lerpf(block_start.y, block_end.y, 0.28 + float(row) * 0.44)
 					)
-				var tile_a := _world_to_full_map(tile_center - Vector2(tile_width, tile_depth) * 0.5, map_rect)
-				var tile_b := _world_to_full_map(tile_center + Vector2(tile_width, tile_depth) * 0.5, map_rect)
-				var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
-				var shade := 0.82 + float((block_x + block_z + row + column) % 3) * 0.06
-				draw_rect(tile_rect, Color(district_color.r * shade, district_color.g * shade, district_color.b * shade, 0.92), true)
+					var tile_a := _world_to_full_map(tile_center - Vector2(tile_width, tile_depth) * 0.5, map_rect)
+					var tile_b := _world_to_full_map(tile_center + Vector2(tile_width, tile_depth) * 0.5, map_rect)
+					var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
+					var shade: float = 0.82 + float((block_x + block_z + row + column) % 3) * 0.06
+					draw_rect(tile_rect, Color(district_color.r * shade, district_color.g * shade, district_color.b * shade, 0.92), true)
 
 
 func _draw_full_district_roads(map_rect: Rect2, district: Dictionary) -> void:
