@@ -65,6 +65,7 @@ func build_world() -> void:
 	_create_district_grid_connectors()
 	_create_interdistrict_roads_and_bridges()
 	_create_district_buildings()
+	_create_urban_fill_blocks()
 	_create_additional_small_structures()
 	_create_forest_reserve()
 	_create_airport()
@@ -122,6 +123,121 @@ func get_world_map_districts() -> Array[Dictionary]:
 			"color": _district_map_color(str(spec["kind"]))
 		})
 	return result
+
+
+func _create_urban_fill_blocks() -> void:
+	# Fill unused spaces between the named district lots with low-rise Mumbai
+	# neighbourhoods, while leaving the wildlife reserve and airport/port pads.
+	var fill_root := Node3D.new()
+	fill_root.name = "Connected_Urban_Fill_Neighbourhoods"
+	_world_root.add_child(fill_root)
+	var fill_zones: Array[Dictionary] = [
+		{"name": "West_Suburban_Fill", "center": Vector2(-5650.0, -900.0), "size": Vector2(650.0, 1350.0), "spacing": 36.0},
+		{"name": "West_North_Residential_Fill", "center": Vector2(-5000.0, -4100.0), "size": Vector2(700.0, 520.0), "spacing": 40.0},
+		{"name": "West_Central_Residential_Fill", "center": Vector2(-3100.0, 250.0), "size": Vector2(580.0, 620.0), "spacing": 35.0},
+		{"name": "Mahim_Central_Fill", "center": Vector2(-1250.0, 750.0), "size": Vector2(420.0, 520.0), "spacing": 30.0},
+		{"name": "Central_Worli_Fill", "center": Vector2(950.0, 1950.0), "size": Vector2(620.0, 650.0), "spacing": 34.0},
+		{"name": "Central_East_Fill", "center": Vector2(2050.0, 900.0), "size": Vector2(520.0, 780.0), "spacing": 32.0},
+		{"name": "East_Chembur_Fill", "center": Vector2(5550.0, 900.0), "size": Vector2(520.0, 700.0), "spacing": 38.0},
+		{"name": "Thane_North_Fill", "center": Vector2(4800.0, -3900.0), "size": Vector2(600.0, 300.0), "spacing": 38.0},
+		{"name": "Navi_East_Fill", "center": Vector2(5900.0, -1800.0), "size": Vector2(250.0, 850.0), "spacing": 40.0},
+		{"name": "South_Coastal_Fill", "center": Vector2(1050.0, 3800.0), "size": Vector2(520.0, 520.0), "spacing": 36.0}
+	]
+	var fill_count := 0
+	for zone in fill_zones:
+		fill_count += _create_urban_fill_zone(fill_root, zone)
+	print("Urban infill lots created: %d" % fill_count)
+
+
+func _create_urban_fill_zone(parent: Node3D, zone: Dictionary) -> int:
+	var zone_root := Node3D.new()
+	zone_root.name = str(zone["name"])
+	parent.add_child(zone_root)
+	var center: Vector2 = zone["center"]
+	var dimensions: Vector2 = zone["size"]
+	var spacing := float(zone["spacing"])
+	var body_transforms: Array[Transform3D] = []
+	var body_colors: Array[Color] = []
+	var roof_transforms: Array[Transform3D] = []
+	var roof_colors: Array[Color] = []
+	var windows: Array[Transform3D] = []
+	var window_colors: Array[Color] = []
+	var doors: Array[Transform3D] = []
+	var door_colors: Array[Color] = []
+	var collision_faces := PackedVector3Array()
+	var columns := int(floor(dimensions.x / spacing))
+	var rows := int(floor(dimensions.y / spacing))
+	for row in range(rows):
+		for column in range(columns):
+			var x := center.x - dimensions.x * 0.5 + (float(column) + 0.5) * spacing
+			var z := center.y - dimensions.y * 0.5 + (float(row) + 0.5) * spacing
+			if _near_major_road(x, z, 12.0):
+				continue
+			if _is_reserved_civic_lot(x, z):
+				continue
+			var width := _rng.randf_range(12.0, minf(24.0, spacing * 0.78))
+			var depth := _rng.randf_range(10.0, minf(22.0, spacing * 0.78))
+			var floors := _rng.randi_range(1, 5)
+			var height := float(floors) * 3.1
+			var body_size := Vector3(width, height, depth)
+			var body_pos := Vector3(x, height * 0.5, z)
+			var roof_size := Vector3(width + 0.6, 0.35, depth + 0.6)
+			var roof_pos := Vector3(x, height + 0.175, z)
+			var tint := _rng.randi_range(0, 3)
+			var colours: Array[Color] = [Color(0.68, 0.62, 0.53), Color(0.76, 0.73, 0.65), Color(0.60, 0.66, 0.65), Color(0.81, 0.75, 0.64)]
+			body_transforms.append(_scaled_transform(body_pos, body_size))
+			body_colors.append(colours[tint])
+			roof_transforms.append(_scaled_transform(roof_pos, roof_size))
+			roof_colors.append(Color(0.27, 0.29, 0.30))
+			doors.append(_scaled_transform(Vector3(x, 1.1, z + depth * 0.5 + 0.08), Vector3(minf(1.7, width * 0.18), 2.2, 0.14)))
+			door_colors.append(Color(0.22, 0.13, 0.08))
+			for side in [-1.0, 1.0]:
+				windows.append(_scaled_transform(Vector3(x + side * width * 0.23, 2.0, z + depth * 0.5 + 0.09), Vector3(1.4, 1.0, 0.12)))
+				window_colors.append(Color(0.07, 0.23, 0.32))
+			_append_box_faces(collision_faces, body_pos, body_size)
+			_append_box_faces(collision_faces, roof_pos, roof_size)
+	_add_colored_multimesh(zone_root, "Infill_Buildings", body_transforms, body_colors, center, dimensions, 24.0)
+	_add_colored_multimesh(zone_root, "Infill_Roofs", roof_transforms, roof_colors, center, dimensions, 24.0)
+	_add_colored_multimesh(zone_root, "Infill_Windows", windows, window_colors, center, dimensions, 24.0)
+	_add_colored_multimesh(zone_root, "Infill_Doors", doors, door_colors, center, dimensions, 24.0)
+	_add_concave_collision(zone_root, "Infill_Building_Collisions", collision_faces)
+	return body_transforms.size()
+
+
+func _create_ground_detail_fill() -> void:
+	# Subdivide the world ground into subtle varied neighbourhood surfaces so
+	# the overview's empty green base does not dominate between districts.
+	var ground_root := Node3D.new()
+	ground_root.name = "Urban_Ground_Detail"
+	_world_root.add_child(ground_root)
+	var colours: Array[Color] = [
+		Color(0.30, 0.36, 0.29), Color(0.32, 0.37, 0.30),
+		Color(0.34, 0.38, 0.31), Color(0.29, 0.35, 0.28)
+	]
+	for x_index in range(25):
+		for z_index in range(20):
+			var x := -6000.0 + float(x_index) * 500.0
+			var z := -4750.0 + float(z_index) * 500.0
+			if _point_inside_forest_reserve(Vector2(x, z)) or _point_in_airport_or_port(Vector2(x, z)):
+				continue
+			var patch := MeshInstance3D.new()
+			patch.name = "District_Ground_Patch"
+			var mesh := PlaneMesh.new()
+			mesh.size = Vector2(500.0, 500.0)
+			patch.mesh = mesh
+			patch.position = Vector3(x + 250.0, 0.004, z + 250.0)
+			patch.material_override = _make_material(colours[(x_index + z_index) % colours.size()], 1.0, 0.0)
+			ground_root.add_child(patch)
+
+
+func _point_inside_forest_reserve(point: Vector2) -> bool:
+	return point.x < -3200.0 and point.y > 1050.0 and point.y < 4900.0 and point.x > -6200.0
+
+
+func _point_in_airport_or_port(point: Vector2) -> bool:
+	var airport := point.x > -1250.0 and point.x < 2300.0 and point.y > -4300.0 and point.y < -1900.0
+	var port := point.x > 3900.0 and point.x < 5600.0 and point.y > 1950.0 and point.y < 2700.0
+	return airport or port
 
 
 func _district_map_color(kind: String) -> Color:
@@ -193,6 +309,7 @@ func _create_continuous_city_land_base() -> void:
 	ground_visual.position = Vector3(0.0, 0.002, 0.0)
 	ground_visual.material_override = _make_material(Color(0.27, 0.34, 0.24), 1.0, 0.0)
 	_world_root.add_child(ground_visual)
+	_create_ground_detail_fill()
 
 
 func _create_landmasses() -> void:
@@ -520,6 +637,8 @@ func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: f
 	road_shape.size = Vector3(width, 0.12, length)
 	road_collision.shape = road_shape
 	road_body.add_child(road_collision)
+	road_body.collision_layer = 1
+	road_body.collision_mask = 1
 
 	# Raised footpaths create a clear street edge on larger urban roads.
 	if width >= 8.0:
