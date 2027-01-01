@@ -4,7 +4,7 @@
 
 - Branch: https://github.com/bombaycitygame-crypto/Project-Bombay-City/tree/fix/connected-world-v2-2
 - Pull request: https://github.com/bombaycitygame-crypto/Project-Bombay-City/pull/1
-- Build identifier: `2026-12-31-CITY-V4-MUMBAI-LIFE-01`
+- Build identifier: `2027-01-01-BOMBAY-CITY-MASTER-MAP-V5`
 
 This is a low-poly procedural development build. V5 reorganises the playable urban footprint to follow the approved reference-map layout. It remains a procedural game-world build, not a finished high-detail imported-asset city.
 
