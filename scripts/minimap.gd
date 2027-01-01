@@ -1,17 +1,22 @@
 extends Control
 
-# Project Bombay City GPS.
-# Small mode is a Danny-centred, scrolling street map. Tap it (or press M)
-# to open the full district overview. The red arrow always indicates Danny's
-# facing direction; the local streets scroll as he walks.
+# Project Bombay City V5 master-map GPS.
+# Both GPS modes use the district and landmass data exposed by city.gd so the
+# map stays aligned with the actual generated streets and playable world.
 
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const LOCAL_RANGE_METRES: float = 430.0
+const GPS_RED: Color = Color(1.0, 0.24, 0.17)
+const ROAD_MAJOR: Color = Color(0.96, 0.78, 0.28, 0.98)
+const ROAD_LOCAL: Color = Color(0.88, 0.91, 0.82, 0.76)
 
 var _target: Node3D
 var _facing_node: Node3D
 var _expanded: bool = false
+var _redraw_elapsed: float = 0.0
+var _last_position: Vector3 = Vector3(INF, INF, INF)
+var _last_heading: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
@@ -22,10 +27,22 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(_target):
 		_resolve_target()
-	queue_redraw()
+	_redraw_elapsed += delta
+	if _redraw_elapsed < 0.08:
+		return
+	_redraw_elapsed = 0.0
+	if not is_instance_valid(_target):
+		queue_redraw()
+		return
+	var current_position := _target.global_position
+	var current_heading := _local_heading()
+	if _expanded or current_position.distance_to(_last_position) > 0.05 or current_heading.distance_to(_last_heading) > 0.002:
+		_last_position = current_position
+		_last_heading = current_heading
+		queue_redraw()
 
 
 func _resolve_target() -> void:
@@ -62,6 +79,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif key.keycode == KEY_ESCAPE and _expanded:
 				_set_compact_layout()
+				queue_redraw()
 				get_viewport().set_input_as_handled()
 
 
@@ -79,10 +97,10 @@ func _set_compact_layout() -> void:
 	anchor_top = 0.0
 	anchor_right = 1.0
 	anchor_bottom = 0.0
-	offset_left = -184.0
+	offset_left = -174.0
 	offset_top = 12.0
 	offset_right = -12.0
-	offset_bottom = 184.0
+	offset_bottom = 160.0
 	z_index = 10
 
 
@@ -92,10 +110,10 @@ func _set_expanded_layout() -> void:
 	anchor_top = 0.0
 	anchor_right = 1.0
 	anchor_bottom = 1.0
-	offset_left = 18.0
-	offset_top = 18.0
-	offset_right = -18.0
-	offset_bottom = -18.0
+	offset_left = 12.0
+	offset_top = 12.0
+	offset_right = -12.0
+	offset_bottom = -12.0
 	z_index = 100
 
 
@@ -106,15 +124,20 @@ func _draw() -> void:
 		_draw_local_gps()
 
 
+# ---------------------------------------------------------------------------
+# Compact live GPS. Danny remains in the centre while the road/building plan
+# scrolls beneath him. The arrow rotates with his actual character heading.
+# ---------------------------------------------------------------------------
+
 func _draw_local_gps() -> void:
 	var panel_rect := Rect2(Vector2.ZERO, size)
 	draw_style_box(_panel_style(), panel_rect)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(10, 17), "DANNY GPS", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.93, 0.97, 0.95))
-	draw_string(font, Vector2(size.x - 20, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+	draw_string(font, Vector2(10.0, 16.0), "DANNY GPS", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.93, 0.97, 0.95))
+	draw_string(font, Vector2(size.x - 18.0, 16.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
 
-	var map_rect := Rect2(Vector2(8, 25), Vector2(size.x - 16, size.y - 33))
-	draw_rect(map_rect, Color(0.055, 0.13, 0.12, 1.0), true)
+	var map_rect := Rect2(Vector2(7.0, 23.0), Vector2(size.x - 14.0, size.y - 43.0))
+	draw_rect(map_rect, Color(0.075, 0.16, 0.12, 1.0), true)
 	draw_rect(map_rect, Color(0.34, 0.66, 0.60, 0.95), false, 1.0)
 	var center := map_rect.get_center()
 	var scale := minf(map_rect.size.x, map_rect.size.y) / (LOCAL_RANGE_METRES * 2.0)
@@ -122,165 +145,98 @@ func _draw_local_gps() -> void:
 	if is_instance_valid(_target):
 		target_position = Vector2(_target.global_position.x, _target.global_position.z)
 
-	# District blocks and road grids are drawn relative to Danny, so the map
-	# scrolls under the player marker as he walks around the city.
 	var districts := _districts()
 	for district in districts:
-		var district_center: Vector2 = district["center"]
-		var district_size: Vector2 = district["size"]
-		var half := district_size * 0.5
-		var a := _local_point(district_center - half, target_position, center, scale)
-		var b := _local_point(district_center + half, target_position, center, scale)
-		var zone_rect := Rect2(a, b - a).abs()
-		draw_rect(zone_rect, district["color"], true)
-		draw_rect(zone_rect, Color(0.50, 0.70, 0.62, 0.55), false, 1.0)
+		_draw_local_district(map_rect, district, target_position, center, scale)
 
-	for district in districts:
-		var district_center: Vector2 = district["center"]
-		var district_size: Vector2 = district["size"]
-		var spacing: float = float(district["spacing"])
-		var min_x := district_center.x - district_size.x * 0.5
-		var max_x := district_center.x + district_size.x * 0.5
-		var min_z := district_center.y - district_size.y * 0.5
-		var max_z := district_center.y + district_size.y * 0.5
-		var x := min_x
-		while x <= max_x + 0.1:
-			var start := _local_point(Vector2(x, min_z), target_position, center, scale)
-			var finish := _local_point(Vector2(x, max_z), target_position, center, scale)
-			draw_line(start, finish, Color(0.81, 0.83, 0.74, 0.88), 1.5, true)
-			x += spacing
-		var z := min_z
-		while z <= max_z + 0.1:
-			var start_z := _local_point(Vector2(min_x, z), target_position, center, scale)
-			var finish_z := _local_point(Vector2(max_x, z), target_position, center, scale)
-			draw_line(start_z, finish_z, Color(0.81, 0.83, 0.74, 0.88), 1.5, true)
-			z += spacing
+	_draw_local_major_roads(target_position, center, scale)
+	_draw_danny_arrow(center, _local_heading(), 10.5)
+	var district_label := _district_name_at(target_position, districts)
+	draw_string(font, Vector2(9.0, size.y - 7.0), district_label.to_upper() + "  •  TAP TO OPEN CITY MAP", HORIZONTAL_ALIGNMENT_LEFT, size.x - 14.0, 7, Color(0.88, 0.94, 0.89))
 
-	# Danny stays in the centre; his arrow rotates with the character.
-	_draw_danny_arrow(center, _local_heading(), 12.0)
-	draw_string(font, Vector2(10, size.y - 7), "TAP TO OPEN CITY MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.84, 0.91, 0.88))
 
+func _draw_local_district(map_rect: Rect2, district: Dictionary, target_position: Vector2, map_center: Vector2, scale: float) -> void:
+	var district_center: Vector2 = district["center"]
+	var district_size: Vector2 = district["size"]
+	var bounds_radius := district_size.length() * 0.5
+	if district_center.distance_to(target_position) > LOCAL_RANGE_METRES + bounds_radius:
+		return
+	var half := district_size * 0.5
+	var first := _local_point(district_center - half, target_position, map_center, scale)
+	var second := _local_point(district_center + half, target_position, map_center, scale)
+	var zone_rect := Rect2(first, second - first).abs()
+	draw_rect(zone_rect, Color(0.15, 0.25, 0.18, 0.26), true)
+	_draw_urban_blocks(map_rect, district, target_position, map_center, scale, true)
+	_draw_local_district_roads(map_rect, district, target_position, map_center, scale)
+
+
+func _draw_local_district_roads(map_rect: Rect2, district: Dictionary, target_position: Vector2, map_center: Vector2, scale: float) -> void:
+	var center: Vector2 = district["center"]
+	var dimensions: Vector2 = district["size"]
+	var spacing := float(district["road_spacing"])
+	var min_x := center.x - dimensions.x * 0.5
+	var max_x := center.x + dimensions.x * 0.5
+	var min_z := center.y - dimensions.y * 0.5
+	var max_z := center.y + dimensions.y * 0.5
+	var road_width := float(district["road_width"])
+	var line_width := clampf(road_width * scale * 0.38, 0.75, 2.4)
+	var x := min_x
+	while x <= max_x + 0.1:
+		if absf(x - target_position.x) < LOCAL_RANGE_METRES + 80.0:
+			draw_line(_local_point(Vector2(x, min_z), target_position, map_center, scale), _local_point(Vector2(x, max_z), target_position, map_center, scale), ROAD_LOCAL, line_width, true)
+		x += spacing
+	var z := min_z
+	while z <= max_z + 0.1:
+		if absf(z - target_position.y) < LOCAL_RANGE_METRES + 80.0:
+			draw_line(_local_point(Vector2(min_x, z), target_position, map_center, scale), _local_point(Vector2(max_x, z), target_position, map_center, scale), ROAD_LOCAL, line_width, true)
+		z += spacing
+
+
+func _draw_local_major_roads(target_position: Vector2, map_center: Vector2, scale: float) -> void:
+	for route in _major_routes():
+		var points: PackedVector2Array = route["points"]
+		for index in range(points.size() - 1):
+			if Geometry2D.get_closest_point_to_segment(target_position, points[index], points[index + 1]).distance_to(target_position) <= LOCAL_RANGE_METRES + 90.0:
+				draw_line(_local_point(points[index], target_position, map_center, scale), _local_point(points[index + 1], target_position, map_center, scale), ROAD_MAJOR, 2.2, true)
+
+
+# ---------------------------------------------------------------------------
+# Expanded reference-style world GPS.
+# ---------------------------------------------------------------------------
 
 func _draw_full_map() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.025, 0.04, 0.97), true)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.025, 0.04, 0.985), true)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(28, 38), "PROJECT BOMBAY CITY  /  WORLD GPS", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.94, 0.97, 0.93))
-	draw_string(font, Vector2(size.x - 190, 38), "TAP MAP OR ESC TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.70, 0.85, 0.81))
+	draw_string(font, Vector2(22.0, 34.0), "PROJECT BOMBAY CITY  /  WORLD GPS", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.94, 0.97, 0.93))
+	draw_string(font, Vector2(size.x - 186.0, 34.0), "TAP MAP OR ESC TO CLOSE", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.70, 0.85, 0.81))
 
-	var map_rect := Rect2(Vector2(24, 58), Vector2(size.x * 0.72, size.y - 84.0))
-	draw_rect(map_rect, Color(0.035, 0.18, 0.27, 1.0), true)
+	var map_rect := Rect2(Vector2(18.0, 52.0), Vector2(size.x * 0.70, size.y - 70.0))
+	draw_rect(map_rect, Color(0.035, 0.15, 0.24, 1.0), true)
 	draw_rect(map_rect, Color(0.31, 0.67, 0.70, 0.95), false, 2.0)
 
-	# Main connected mainland and green reserve shapes give the overview a
-	# readable coastal/island silhouette similar to the supplied master map.
-	_draw_full_land(map_rect, PackedVector2Array([
-		Vector2(-6150, -4650), Vector2(-3600, -4850), Vector2(-2350, -4450),
-		Vector2(-1550, -3500), Vector2(-1450, -2200), Vector2(-1050, -1000),
-		Vector2(-1150, 250), Vector2(-2250, 1350), Vector2(-4400, 1550),
-		Vector2(-5900, 700), Vector2(-6200, -1800)
-	]), Color(0.28, 0.43, 0.31))
-	_draw_full_land(map_rect, PackedVector2Array([
-		Vector2(-1350, -1150), Vector2(1750, -1250), Vector2(2050, -550),
-		Vector2(1900, 650), Vector2(2250, 2050), Vector2(1500, 4400),
-		Vector2(650, 4850), Vector2(-600, 4650), Vector2(-1650, 3450),
-		Vector2(-1900, 1550), Vector2(-1350, 250)
-	]), Color(0.35, 0.45, 0.33))
-	_draw_full_land(map_rect, PackedVector2Array([
-		Vector2(2250, -4050), Vector2(5900, -3900), Vector2(6200, -2450),
-		Vector2(6200, -700), Vector2(6100, 1500), Vector2(5300, 3400),
-		Vector2(3450, 3750), Vector2(2250, 2600), Vector2(2050, 1000),
-		Vector2(2350, -900)
-	]), Color(0.32, 0.44, 0.33))
-	_draw_full_land(map_rect, PackedVector2Array([
-		Vector2(-1050, -4300), Vector2(1900, -4300), Vector2(2300, -3450),
-		Vector2(1900, -2450), Vector2(1050, -1900), Vector2(-550, -2050),
-		Vector2(-1250, -3150)
-	]), Color(0.37, 0.45, 0.34))
-	_draw_full_land(map_rect, PackedVector2Array([
-		Vector2(-6200, 1300), Vector2(-3200, 1050), Vector2(-2400, 1950),
-		Vector2(-2550, 3800), Vector2(-3450, 4850), Vector2(-5350, 4900),
-		Vector2(-6200, 3650)
-	]), Color(0.12, 0.34, 0.18))
+	# Land polygons are fetched from the same city generator that creates
+	# collisions and playable terrain, preventing a decorative-only coastline.
+	for landmass in _landmasses():
+		_draw_full_land(map_rect, landmass["points"], landmass["color"])
 
-	# Fine road lattice inside each neighbourhood, overlaid on the land shapes
-	# so the full GPS reads as connected districts rather than isolated pins.
-	for district in _districts():
-		var district_center: Vector2 = district["center"]
-		var district_size: Vector2 = district["size"]
-		var spacing: float = float(district["spacing"])
-		var min_x := district_center.x - district_size.x * 0.5
-		var max_x := district_center.x + district_size.x * 0.5
-		var min_z := district_center.y - district_size.y * 0.5
-		var max_z := district_center.y + district_size.y * 0.5
-		var grid_x := min_x
-		while grid_x <= max_x:
-			draw_line(_world_to_full_map(Vector2(grid_x, min_z), map_rect), _world_to_full_map(Vector2(grid_x, max_z), map_rect), Color(0.72, 0.78, 0.69, 0.48), 0.8, true)
-			grid_x += spacing
-		var grid_z := min_z
-		while grid_z <= max_z:
-			draw_line(_world_to_full_map(Vector2(min_x, grid_z), map_rect), _world_to_full_map(Vector2(max_x, grid_z), map_rect), Color(0.72, 0.78, 0.69, 0.48), 0.8, true)
-			grid_z += spacing
-
-	# District footprints and labels.
-	_draw_full_zone(map_rect, Vector2(-4300, -1200), Vector2(1450, 1400), Color(0.55, 0.48, 0.34, 0.62), "WEST MUMBAI")
-	_draw_full_zone(map_rect, Vector2(-3800, -3300), Vector2(2100, 1200), Color(0.43, 0.56, 0.38, 0.62), "NORTH MUMBAI")
-	_draw_full_zone(map_rect, Vector2(-2000, -3000), Vector2(900, 650), Color(0.30, 0.47, 0.31, 0.65), "FILM CITY")
-	_draw_full_zone(map_rect, Vector2(-1800, -500), Vector2(1350, 1000), Color(0.08, 0.28, 0.48, 0.72), "DHARAVI")
-	_draw_full_zone(map_rect, Vector2(0, 360), Vector2(2160, 2160), Color(0.55, 0.46, 0.32, 0.65), "CENTRAL")
-	_draw_full_zone(map_rect, Vector2(300, 3000), Vector2(1600, 1450), Color(0.60, 0.47, 0.32, 0.64), "SOUTH MUMBAI")
-	_draw_full_zone(map_rect, Vector2(3700, 100), Vector2(1750, 1950), Color(0.46, 0.51, 0.39, 0.64), "EAST MUMBAI")
-	_draw_full_zone(map_rect, Vector2(4500, -2100), Vector2(1700, 1100), Color(0.40, 0.54, 0.47, 0.64), "NAVI MUMBAI")
-	_draw_full_zone(map_rect, Vector2(3100, -3300), Vector2(1300, 850), Color(0.39, 0.52, 0.38, 0.64), "THANE")
-
-	# Major links, airport/port and forest approach.
-	_draw_full_route(map_rect, PackedVector2Array([
-		Vector2(-5000, -1200), Vector2(-4500, -2500), Vector2(-3400, -3900),
-		Vector2(-1800, -3900), Vector2(100, -3800), Vector2(1500, -3400),
-		Vector2(3000, -3300), Vector2(4700, -2500), Vector2(5200, -800),
-		Vector2(5000, 900), Vector2(3900, 2600), Vector2(2100, 3500),
-		Vector2(500, 3900), Vector2(-1200, 3000), Vector2(-2200, 1200),
-		Vector2(-3500, 300), Vector2(-5000, -1200)
-	]), Color(1.0, 0.83, 0.43), 3.0)
-	_draw_full_route(map_rect, PackedVector2Array([
-		Vector2(-5000, -900), Vector2(-3650, -700), Vector2(-2600, -500),
-		Vector2(-1500, -350), Vector2(-850, -250), Vector2(150, -150)
-	]), Color(0.91, 0.92, 0.82), 2.0)
-	_draw_full_route(map_rect, PackedVector2Array([
-		Vector2(850, 300), Vector2(1550, 250), Vector2(2350, 250), Vector2(3100, 180)
-	]), Color(0.91, 0.92, 0.82), 2.0)
-	_draw_full_route(map_rect, PackedVector2Array([
-		Vector2(-300, 900), Vector2(350, 1650), Vector2(650, 2500), Vector2(450, 3450), Vector2(100, 4300)
-	]), Color(0.91, 0.92, 0.82), 2.0)
-
-	_draw_landmark(map_rect, Vector2(350, -3000), "AIRPORT", Color(0.93, 0.93, 0.80))
-	_draw_landmark(map_rect, Vector2(4550, 2500), "PORT", Color(0.95, 0.75, 0.42))
-	_draw_landmark(map_rect, Vector2(-4550, 3250), "WILDLIFE", Color(0.55, 0.86, 0.48))
+	var districts := _districts()
+	for district in districts:
+		_draw_full_district_blocks(map_rect, district)
+	for district in districts:
+		_draw_full_district_roads(map_rect, district)
+	_draw_full_major_roads(map_rect)
+	_draw_transit_lines(map_rect)
+	_draw_full_district_labels(map_rect, districts)
+	_draw_full_landmarks(map_rect)
+	_draw_map_compass(map_rect)
 	_draw_full_danny_marker(map_rect)
+	_draw_map_key(map_rect)
 
-	# Right-side legend inspired by the reference map information panel.
-	var legend_x := map_rect.position.x + map_rect.size.x + 18.0
-	var legend_width := size.x - legend_x - 24.0
-	var legend_rect := Rect2(Vector2(legend_x, map_rect.position.y), Vector2(legend_width, map_rect.size.y))
-	draw_style_box(_panel_style(), legend_rect)
-	var rows := [
-		"REGIONS", "WEST  /  NORTH", "DHARAVI  /  CENTRAL",
-		"SOUTH  /  EAST", "NAVI MUMBAI  /  THANE",
-		"", "SPECIAL AREAS", "AIRPORT", "PORT & DOCKYARD",
-		"WILDLIFE RESERVE", "FILM CITY", "BEACHES & COAST",
-		"", "GPS", "RED ARROW = DANNY"
-	]
-	var y := legend_rect.position.y + 28.0
-	for index in range(rows.size()):
-		var row_text: String = rows[index]
-		var color := Color(0.87, 0.93, 0.89)
-		var font_size := 11
-		if row_text == "REGIONS" or row_text == "SPECIAL AREAS" or row_text == "GPS":
-			color = Color(0.94, 0.77, 0.35)
-			font_size = 13
-		draw_string(font, Vector2(legend_x + 14.0, y), row_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
-		y += 25.0
-
-	draw_string(font, Vector2(legend_x + 14.0, legend_rect.end.y - 24.0), "TAP TO RETURN", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.54, 0.85, 0.78))
+	var panel_x := map_rect.end.x + 14.0
+	var panel_width := size.x - panel_x - 18.0
+	var panel_rect := Rect2(Vector2(panel_x, map_rect.position.y), Vector2(panel_width, map_rect.size.y))
+	draw_style_box(_panel_style(), panel_rect)
+	_draw_world_overview_panel(panel_rect, districts)
 
 
 func _draw_full_land(map_rect: Rect2, points: PackedVector2Array, color: Color) -> void:
@@ -290,37 +246,199 @@ func _draw_full_land(map_rect: Rect2, points: PackedVector2Array, color: Color) 
 	draw_colored_polygon(screen_points, color)
 
 
-func _draw_full_zone(map_rect: Rect2, center: Vector2, dimensions: Vector2, color: Color, label_text: String) -> void:
-	var half := dimensions * 0.5
-	var points := PackedVector2Array([
-		_world_to_full_map(center + Vector2(-half.x, -half.y), map_rect),
-		_world_to_full_map(center + Vector2(half.x, -half.y), map_rect),
-		_world_to_full_map(center + Vector2(half.x, half.y), map_rect),
-		_world_to_full_map(center + Vector2(-half.x, half.y), map_rect)
+func _draw_full_district_blocks(map_rect: Rect2, district: Dictionary) -> void:
+	var center: Vector2 = district["center"]
+	var dimensions: Vector2 = district["size"]
+	var road_spacing := float(district["road_spacing"])
+	var spacing := float(district["spacing"])
+	var road_width := float(district["road_width"])
+	var min_x := center.x - dimensions.x * 0.5
+	var min_z := center.y - dimensions.y * 0.5
+	var block_columns := int(ceil(dimensions.x / road_spacing))
+	var block_rows := int(ceil(dimensions.y / road_spacing))
+	var margin := road_width * 0.5 + 5.0
+	var district_color: Color = district["color"]
+	for block_x in range(block_columns):
+		var block_start_x := min_x + float(block_x) * road_spacing
+		var block_width := minf(road_spacing, center.x + dimensions.x * 0.5 - block_start_x)
+		if block_width <= margin * 2.0:
+			continue
+		for block_z in range(block_rows):
+			var block_start_z := min_z + float(block_z) * road_spacing
+			var block_depth := minf(road_spacing, center.y + dimensions.y * 0.5 - block_start_z)
+			if block_depth <= margin * 2.0:
+				continue
+			var block_start := Vector2(block_start_x + margin, block_start_z + margin)
+			var block_end := Vector2(block_start_x + block_width - margin, block_start_z + block_depth - margin)
+			var rect := Rect2(_world_to_full_map(block_start, map_rect), _world_to_full_map(block_end, map_rect) - _world_to_full_map(block_start, map_rect)).abs()
+			draw_rect(rect, Color(0.12, 0.19, 0.17, 0.84), true)
+			# Four footprint marks per road-bounded block stand in for rows of
+			# generated building lots without turning the GPS into a solid texture.
+			var tile_width := minf(spacing * 0.62, (block_end.x - block_start.x) * 0.42)
+			var tile_depth := minf(spacing * 0.62, (block_end.y - block_start.y) * 0.42)
+			for row in range(2):
+				for column in range(2):
+					var tile_center := Vector2(
+						lerpf(block_start.x, block_end.x, 0.28 + float(column) * 0.44),
+						lerpf(block_start.y, block_end.y, 0.28 + float(row) * 0.44)
+					)
+				var tile_a := _world_to_full_map(tile_center - Vector2(tile_width, tile_depth) * 0.5, map_rect)
+				var tile_b := _world_to_full_map(tile_center + Vector2(tile_width, tile_depth) * 0.5, map_rect)
+				var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
+				var shade := 0.82 + float((block_x + block_z + row + column) % 3) * 0.06
+				draw_rect(tile_rect, Color(district_color.r * shade, district_color.g * shade, district_color.b * shade, 0.92), true)
+
+
+func _draw_full_district_roads(map_rect: Rect2, district: Dictionary) -> void:
+	var center: Vector2 = district["center"]
+	var dimensions: Vector2 = district["size"]
+	var spacing := float(district["road_spacing"])
+	var min_x := center.x - dimensions.x * 0.5
+	var max_x := center.x + dimensions.x * 0.5
+	var min_z := center.y - dimensions.y * 0.5
+	var max_z := center.y + dimensions.y * 0.5
+	var px_per_metre := map_rect.size.x / WORLD_WIDTH
+	var width := clampf(float(district["road_width"]) * px_per_metre * 0.42, 0.8, 2.0)
+	var x := min_x
+	while x <= max_x + 0.1:
+		draw_line(_world_to_full_map(Vector2(x, min_z), map_rect), _world_to_full_map(Vector2(x, max_z), map_rect), Color(0.88, 0.88, 0.78, 0.85), width, true)
+		x += spacing
+	var z := min_z
+	while z <= max_z + 0.1:
+		draw_line(_world_to_full_map(Vector2(min_x, z), map_rect), _world_to_full_map(Vector2(max_x, z), map_rect), Color(0.88, 0.88, 0.78, 0.85), width, true)
+		z += spacing
+
+
+func _draw_full_major_roads(map_rect: Rect2) -> void:
+	for route in _major_routes():
+		var points: PackedVector2Array = route["points"]
+		var color: Color = route["color"]
+		var thickness := float(route["thickness"])
+		for index in range(points.size() - 1):
+			draw_line(_world_to_full_map(points[index], map_rect), _world_to_full_map(points[index + 1], map_rect), color, thickness, true)
+
+
+func _draw_transit_lines(map_rect: Rect2) -> void:
+	var railway := PackedVector2Array([
+		Vector2(-5550, -3000), Vector2(-4650, -1850), Vector2(-3500, -1000),
+		Vector2(-2200, -450), Vector2(-900, 250), Vector2(250, 950),
+		Vector2(1050, 1900), Vector2(1150, 2850), Vector2(2500, 2200),
+		Vector2(3650, 900), Vector2(4550, -500), Vector2(4750, -2050)
 	])
-	draw_colored_polygon(points, color)
-	draw_polyline(PackedVector2Array([points[0], points[1], points[2], points[3], points[0]]), Color(0.88, 0.89, 0.76, 0.65), 1.1, true)
-	var label_pos := _world_to_full_map(center, map_rect) + Vector2(0.0, 4.0)
-	draw_string(ThemeDB.fallback_font, label_pos, label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 10, Color(0.97, 0.97, 0.88))
+	var metro := PackedVector2Array([
+		Vector2(-4000, -3500), Vector2(-3000, -2450), Vector2(-1800, -1600),
+		Vector2(-350, -850), Vector2(1100, -200), Vector2(2600, -450),
+		Vector2(3850, -1500), Vector2(4850, -2300)
+	])
+	for index in range(railway.size() - 1):
+		draw_line(_world_to_full_map(railway[index], map_rect), _world_to_full_map(railway[index + 1], map_rect), Color(0.72, 0.77, 0.82, 0.95), 1.4, true)
+	for index in range(metro.size() - 1):
+		draw_line(_world_to_full_map(metro[index], map_rect), _world_to_full_map(metro[index + 1], map_rect), Color(0.82, 0.82, 0.75, 0.85), 1.0, true)
 
 
-func _draw_full_route(map_rect: Rect2, points: PackedVector2Array, color: Color, thickness: float) -> void:
-	for index in range(points.size() - 1):
-		draw_line(_world_to_full_map(points[index], map_rect), _world_to_full_map(points[index + 1], map_rect), color, thickness, true)
+func _draw_full_district_labels(map_rect: Rect2, districts: Array[Dictionary]) -> void:
+	var font := ThemeDB.fallback_font
+	for district in districts:
+		var label := str(district["name"]).to_upper()
+		var center: Vector2 = district["center"]
+		var point := _world_to_full_map(center, map_rect)
+		var width := minf(150.0, maxf(56.0, float(label.length()) * 5.2 + 14.0))
+		var label_rect := Rect2(point - Vector2(width * 0.5, 9.0), Vector2(width, 18.0))
+		draw_rect(label_rect, Color(0.015, 0.035, 0.05, 0.78), true)
+		draw_rect(label_rect, Color(0.82, 0.86, 0.78, 0.65), false, 0.8)
+		draw_string(font, point + Vector2(0.0, 3.5), label, HORIZONTAL_ALIGNMENT_CENTER, width - 4.0, 8, Color(0.97, 0.97, 0.89))
+
+
+func _draw_full_landmarks(map_rect: Rect2) -> void:
+	_draw_landmark(map_rect, Vector2(350, -3000), "MUMBAI AIRPORT", Color(0.93, 0.93, 0.80))
+	_draw_landmark(map_rect, Vector2(4550, 2500), "PORT & DOCKYARD", Color(0.95, 0.75, 0.42))
+	_draw_landmark(map_rect, Vector2(-4550, 3250), "WILDLIFE RESERVE", Color(0.55, 0.86, 0.48))
+	_draw_landmark(map_rect, Vector2(-2000, -3000), "FILM CITY", Color(0.90, 0.83, 0.55))
+	_draw_landmark(map_rect, Vector2(-5300, -1600), "JUHU BEACH", Color(0.36, 0.80, 0.91))
+	_draw_landmark(map_rect, Vector2(650, 4250), "SOUTH COAST", Color(0.36, 0.80, 0.91))
+	_draw_landmark(map_rect, Vector2(1300, 1450), "CENTRAL PARK", Color(0.55, 0.86, 0.48))
+	_draw_landmark(map_rect, Vector2(4800, 1200), "CHEMBUR", Color(0.91, 0.84, 0.50))
 
 
 func _draw_landmark(map_rect: Rect2, world_position: Vector2, label_text: String, color: Color) -> void:
 	var point := _world_to_full_map(world_position, map_rect)
-	draw_circle(point, 4.0, color)
-	draw_string(ThemeDB.fallback_font, point + Vector2(7.0, 4.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE)
+	draw_circle(point, 3.2, color)
+	draw_string(ThemeDB.fallback_font, point + Vector2(5.0, 3.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+
+
+func _draw_map_compass(map_rect: Rect2) -> void:
+	var point := map_rect.position + Vector2(22.0, 28.0)
+	draw_circle(point, 15.0, Color(0.02, 0.06, 0.08, 0.8))
+	draw_line(point + Vector2(0, 10), point + Vector2(0, -12), Color(0.95, 0.96, 0.88), 1.7, true)
+	draw_colored_polygon(PackedVector2Array([point + Vector2(0, -15), point + Vector2(-4, -4), point + Vector2(4, -4)]), Color(0.96, 0.91, 0.72))
+	draw_string(ThemeDB.fallback_font, point + Vector2(-3.0, -19.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+
+
+func _draw_map_key(map_rect: Rect2) -> void:
+	var origin := map_rect.position + Vector2(12.0, map_rect.size.y - 58.0)
+	draw_rect(Rect2(origin, Vector2(178.0, 48.0)), Color(0.015, 0.035, 0.05, 0.84), true)
+	draw_line(origin + Vector2(9.0, 13.0), origin + Vector2(31.0, 13.0), ROAD_MAJOR, 3.0, true)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(37.0, 16.0), "HIGHWAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+	draw_line(origin + Vector2(93.0, 13.0), origin + Vector2(115.0, 13.0), ROAD_LOCAL, 2.0, true)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(121.0, 16.0), "CITY ROAD", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+	draw_circle(origin + Vector2(16.0, 33.0), 4.0, GPS_RED)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(27.0, 36.0), "DANNY", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+	draw_line(origin + Vector2(92.0, 33.0), origin + Vector2(115.0, 33.0), Color(0.74, 0.79, 0.85), 1.5, true)
+	draw_string(ThemeDB.fallback_font, origin + Vector2(121.0, 36.0), "RAIL / METRO", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+
+
+func _draw_world_overview_panel(panel_rect: Rect2, districts: Array[Dictionary]) -> void:
+	var font := ThemeDB.fallback_font
+	var x := panel_rect.position.x + 10.0
+	var width := panel_rect.size.x - 20.0
+	var y := panel_rect.position.y + 20.0
+	var line_gap := 16.0
+	draw_string(font, Vector2(x, y), "WORLD OVERVIEW", HORIZONTAL_ALIGNMENT_LEFT, width, 12, Color(1.0, 0.80, 0.34))
+	y += 20.0
+	_draw_panel_row(x, y, width, "BUILDINGS", "7,000")
+	y += line_gap
+	_draw_panel_row(x, y, width, "SMALL STRUCTURES", "3,000")
+	y += line_gap
+	_draw_panel_row(x, y, width, "DISTRICTS", str(districts.size()))
+	y += line_gap
+	_draw_panel_row(x, y, width, "WORLD FOOTPRINT", "125 km²")
+	y += 10.0
+	draw_line(Vector2(x, y), Vector2(x + width, y), Color(0.36, 0.57, 0.54, 0.8), 1.0)
+	y += 18.0
+
+	draw_string(font, Vector2(x, y), "KEY LOCATIONS", HORIZONTAL_ALIGNMENT_LEFT, width, 12, Color(1.0, 0.80, 0.34))
+	y += 20.0
+	var keys := ["AIRPORT  •  FILM CITY", "DHARAVI  •  CENTRAL", "BEACHES  •  COAST", "WILDLIFE  •  PARKS", "PORT  •  DOCKYARD", "RAILWAY  •  METRO"]
+	for entry in keys:
+		draw_string(font, Vector2(x, y), entry, HORIZONTAL_ALIGNMENT_LEFT, width, 8, Color(0.86, 0.92, 0.88))
+		y += 13.0
+	y += 5.0
+	draw_line(Vector2(x, y), Vector2(x + width, y), Color(0.36, 0.57, 0.54, 0.8), 1.0)
+	y += 17.0
+
+	draw_string(font, Vector2(x, y), "CITY REGIONS", HORIZONTAL_ALIGNMENT_LEFT, width, 12, Color(1.0, 0.80, 0.34))
+	y += 17.0
+	for district in districts:
+		if y > panel_rect.end.y - 32.0:
+			break
+		var district_color: Color = district["color"]
+		draw_rect(Rect2(Vector2(x, y - 8.0), Vector2(7.0, 7.0)), district_color, true)
+		draw_string(font, Vector2(x + 12.0, y), str(district["name"]), HORIZONTAL_ALIGNMENT_LEFT, width - 12.0, 8, Color(0.88, 0.92, 0.88))
+		y += 14.0
+	draw_string(font, Vector2(x, panel_rect.end.y - 12.0), "RED ARROW = DANNY LIVE GPS", HORIZONTAL_ALIGNMENT_LEFT, width, 8, Color(0.96, 0.58, 0.43))
+
+
+func _draw_panel_row(x: float, y: float, width: float, label_text: String, value_text: String) -> void:
+	draw_string(ThemeDB.fallback_font, Vector2(x, y), label_text, HORIZONTAL_ALIGNMENT_LEFT, width * 0.70, 8, Color(0.82, 0.88, 0.84))
+	draw_string(ThemeDB.fallback_font, Vector2(x + width * 0.72, y), value_text, HORIZONTAL_ALIGNMENT_RIGHT, width * 0.28, 9, Color(0.98, 0.97, 0.88))
 
 
 func _draw_full_danny_marker(map_rect: Rect2) -> void:
 	if not is_instance_valid(_target):
 		return
 	var position := _world_to_full_map(Vector2(_target.global_position.x, _target.global_position.z), map_rect)
-	_draw_danny_arrow(position, _local_heading(), 12.0)
-	draw_circle(position, 17.0, Color(1.0, 0.31, 0.19, 0.16))
+	draw_circle(position, 14.0, Color(1.0, 0.31, 0.19, 0.18))
+	_draw_danny_arrow(position, _local_heading(), 11.0)
 
 
 func _draw_danny_arrow(marker: Vector2, heading: Vector2, arrow_size: float) -> void:
@@ -334,7 +452,7 @@ func _draw_danny_arrow(marker: Vector2, heading: Vector2, arrow_size: float) -> 
 		tip,
 		rear + side * arrow_size * 0.58,
 		rear - side * arrow_size * 0.58
-	]), Color(1.0, 0.26, 0.18))
+	]), GPS_RED)
 	draw_circle(marker, arrow_size * 0.24, Color(1.0, 0.96, 0.82))
 
 
@@ -356,17 +474,50 @@ func _world_to_full_map(world_point: Vector2, map_rect: Rect2) -> Vector2:
 	)
 
 
+func _district_name_at(world_point: Vector2, districts: Array[Dictionary]) -> String:
+	for district in districts:
+		var center: Vector2 = district["center"]
+		var dimensions: Vector2 = district["size"]
+		if absf(world_point.x - center.x) <= dimensions.x * 0.5 and absf(world_point.y - center.y) <= dimensions.y * 0.5:
+			return str(district["name"])
+	return "BOMBAY CITY"
+
+
 func _districts() -> Array[Dictionary]:
+	var scene_root := get_tree().current_scene
+	if scene_root != null and scene_root.has_method("get_world_map_districts"):
+		var live_data: Array = scene_root.call("get_world_map_districts")
+		var result: Array[Dictionary] = []
+		for item in live_data:
+			if item is Dictionary:
+				result.append(item)
+		if not result.is_empty():
+			return result
+	return []
+
+
+func _landmasses() -> Array[Dictionary]:
+	var scene_root := get_tree().current_scene
+	if scene_root != null and scene_root.has_method("get_world_map_landmasses"):
+		var live_data: Array = scene_root.call("get_world_map_landmasses")
+		var result: Array[Dictionary] = []
+		for item in live_data:
+			if item is Dictionary:
+				result.append(item)
+		if not result.is_empty():
+			return result
+	return []
+
+
+func _major_routes() -> Array[Dictionary]:
 	return [
-		{"center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "spacing": 110.0, "color": Color(0.35, 0.43, 0.31, 0.75)},
-		{"center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "spacing": 120.0, "color": Color(0.35, 0.48, 0.34, 0.75)},
-		{"center": Vector2(-2000, -3000), "size": Vector2(900, 650), "spacing": 90.0, "color": Color(0.25, 0.38, 0.26, 0.75)},
-		{"center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "spacing": 75.0, "color": Color(0.10, 0.27, 0.40, 0.82)},
-		{"center": Vector2(0, 360), "size": Vector2(2160, 2160), "spacing": 120.0, "color": Color(0.43, 0.40, 0.32, 0.75)},
-		{"center": Vector2(300, 3000), "size": Vector2(1600, 1450), "spacing": 130.0, "color": Color(0.46, 0.40, 0.32, 0.75)},
-		{"center": Vector2(3700, 100), "size": Vector2(1750, 1950), "spacing": 250.0, "color": Color(0.39, 0.44, 0.35, 0.75)},
-		{"center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "spacing": 130.0, "color": Color(0.35, 0.44, 0.40, 0.75)},
-		{"center": Vector2(3100, -3300), "size": Vector2(1300, 850), "spacing": 120.0, "color": Color(0.32, 0.43, 0.34, 0.75)}
+		{"points": PackedVector2Array([Vector2(-5000, -1200), Vector2(-4500, -2500), Vector2(-3400, -3900), Vector2(-1800, -3900), Vector2(100, -3800), Vector2(1500, -3400), Vector2(3000, -3300), Vector2(4700, -2500), Vector2(5200, -800), Vector2(5000, 900), Vector2(3900, 2600), Vector2(2100, 3500), Vector2(500, 3900), Vector2(-1200, 3000), Vector2(-2200, 1200), Vector2(-3500, 300), Vector2(-5000, -1200)]), "color": ROAD_MAJOR, "thickness": 3.0},
+		{"points": PackedVector2Array([Vector2(-5600, -2800), Vector2(-5200, -2850), Vector2(-4800, -3300), Vector2(-4200, -3750), Vector2(-3500, -3650)]), "color": Color(0.95, 0.80, 0.42), "thickness": 2.2},
+		{"points": PackedVector2Array([Vector2(-5300, -1650), Vector2(-4550, -1550), Vector2(-3900, -1450), Vector2(-3300, -1350), Vector2(-2750, -800), Vector2(-2200, 100), Vector2(-1500, 400)]), "color": Color(0.95, 0.80, 0.42), "thickness": 2.2},
+		{"points": PackedVector2Array([Vector2(-5000, -900), Vector2(-3650, -700), Vector2(-2600, -500), Vector2(-1500, -350), Vector2(-850, -250), Vector2(150, -150)]), "color": ROAD_LOCAL, "thickness": 1.8},
+		{"points": PackedVector2Array([Vector2(850, 300), Vector2(1550, 250), Vector2(2350, 250), Vector2(3100, 180)]), "color": ROAD_LOCAL, "thickness": 2.0},
+		{"points": PackedVector2Array([Vector2(-300, 900), Vector2(350, 1650), Vector2(650, 2500), Vector2(450, 3450), Vector2(100, 4300)]), "color": ROAD_LOCAL, "thickness": 2.0},
+		{"points": PackedVector2Array([Vector2(3100, -3600), Vector2(4000, -3500), Vector2(4700, -3300), Vector2(5050, -2650), Vector2(4700, -2050), Vector2(4200, -1200), Vector2(3900, 100), Vector2(4950, 1700), Vector2(4550, 2500)]), "color": Color(0.95, 0.80, 0.42), "thickness": 2.4}
 	]
 
 
