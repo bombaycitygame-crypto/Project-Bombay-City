@@ -6,7 +6,23 @@
 - Pull request: https://github.com/bombaycitygame-crypto/Project-Bombay-City/pull/1
 - Build identifier: `2026-12-31-CITY-V4-MUMBAI-LIFE-01`
 
-This is a low-poly procedural development build. It improves the current city blockout and gameplay systems; it is not yet the finished high-detail reference-map art build.
+This is a low-poly procedural development build. V5 reorganises the playable urban footprint to follow the approved reference-map layout. It remains a procedural game-world build, not a finished high-detail imported-asset city.
+
+## What's included in V5
+
+### Master Mumbai map layout
+- Sixteen named road-grid neighbourhoods now cover the North, Borivali, West, Andheri-Bandra, Film City, Dharavi, Mahim-Sion, Central, Worli-Lower Parel, South, Colaba-Coastal, East, Chembur-Harbour, Navi Mumbai, Thane and Eastern Expressway areas.
+- The total requested building count remains 7,000, redistributed across the sixteen neighbourhoods.
+- Existing forest reserve, airport, port, beaches and coastline landmasses are retained as distinct special areas.
+- Grid roads and building-lot placement use the same district origin and spacing, with new connectors between neighbourhood grids.
+- The world overview and both GPS modes now read the same district and landmass data from the world generator.
+
+### World GPS and minimap
+- The compact GPS is smaller and remains anchored at the upper-right corner.
+- Danny's red arrow updates from his live position and character heading.
+- Tap/click or press M to open the expanded city overview; Escape closes it.
+- The full map includes neighbourhood blocks, building footprints, local road grids, arterial roads, railway/metro lines, labels, landmark points, and a legend.
+- The GPS includes the 7,000 building / 3,000 small-structure targets, sixteen districts and 125 km² world footprint.
 
 ## What's included in V4
 
