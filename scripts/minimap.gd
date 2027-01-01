@@ -265,6 +265,10 @@ func _draw_full_map() -> void:
 
 	# Land polygons are fetched from the same city generator that creates
 	# collisions and playable terrain, preventing a decorative-only coastline.
+	# Fill the visual map footprint with a neutral, populated urban matrix.
+	# Special reserves/airport/harbour polygons are drawn over this matrix below.
+	_draw_urban_backdrop(map_rect)
+
 	for landmass in _landmasses():
 		_draw_full_land(map_rect, landmass["points"], landmass["color"])
 
@@ -286,6 +290,36 @@ func _draw_full_map() -> void:
 	var panel_rect := Rect2(Vector2(panel_x, map_rect.position.y), Vector2(panel_width, map_rect.size.y))
 	draw_style_box(_panel_style(), panel_rect)
 	_draw_world_overview_panel(panel_rect, districts)
+
+
+func _draw_urban_backdrop(map_rect: Rect2) -> void:
+	# City-wide fine street blocks remove the large green empty areas from the
+	# overview, then landmass parks/airport areas are rendered above it.
+	var cell_width := 84.0
+	var cell_depth := 84.0
+	for x_index in range(150):
+		for z_index in range(120):
+			var world_x := -6250.0 + float(x_index) * cell_width
+			var world_z := -5000.0 + float(z_index) * cell_depth
+			var centre := Vector2(world_x + cell_width * 0.5, world_z + cell_depth * 0.5)
+			var point_a := _world_to_full_map(Vector2(world_x, world_z), map_rect)
+			var point_b := _world_to_full_map(Vector2(world_x + cell_width - 5.0, world_z + cell_depth - 5.0), map_rect)
+			var cell_rect := Rect2(point_a, point_b - point_a).abs()
+			var in_forest := centre.x < -3200.0 and centre.y > 1050.0 and centre.y < 4900.0 and centre.x > -6200.0
+			var in_airport := centre.x > -1250.0 and centre.x < 2300.0 and centre.y > -4300.0 and centre.y < -1900.0
+			var in_port := centre.x > 3900.0 and centre.x < 5600.0 and centre.y > 1950.0 and centre.y < 2700.0
+			if in_forest or in_airport or in_port:
+				continue
+			var variation := int(x_index * 7 + z_index * 3) % 4
+			var building_tone := [Color(0.36, 0.42, 0.34, 0.98), Color(0.39, 0.44, 0.36, 0.98), Color(0.34, 0.40, 0.33, 0.98), Color(0.41, 0.45, 0.37, 0.98)][variation]
+			draw_rect(cell_rect, building_tone, true)
+			# Small road channels between all city blocks.
+			var road_a := _world_to_full_map(Vector2(world_x + cell_width - 2.0, world_z), map_rect)
+			var road_b := _world_to_full_map(Vector2(world_x + cell_width, world_z + cell_depth), map_rect)
+			draw_rect(Rect2(road_a, road_b - road_a).abs(), Color(0.15, 0.17, 0.16, 0.95), true)
+			var cross_a := _world_to_full_map(Vector2(world_x, world_z + cell_depth - 2.0), map_rect)
+			var cross_b := _world_to_full_map(Vector2(world_x + cell_width, world_z + cell_depth), map_rect)
+			draw_rect(Rect2(cross_a, cross_b - cross_a).abs(), Color(0.15, 0.17, 0.16, 0.95), true)
 
 
 func _draw_full_land(map_rect: Rect2, points: PackedVector2Array, color: Color) -> void:
