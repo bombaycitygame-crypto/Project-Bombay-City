@@ -6,7 +6,7 @@ extends Node3D
 # connected roads, district buildings, forest, airport, harbour and landmarks.
 # It is not a finished AAA asset set; replace blockout meshes with art assets later.
 
-const WORLD_BUILD_ID: String = "2026-12-31-CITY-V4-MUMBAI-LIFE-01"
+const WORLD_BUILD_ID: String = "2027-01-01-BOMBAY-CITY-MASTER-MAP-V5"
 const WORLD_WIDTH: float = 12500.0
 const WORLD_DEPTH: float = 10000.0
 const BUILDING_TARGET: int = 7000
@@ -86,22 +86,72 @@ func build_world() -> void:
 # -----------------------------------------------------------------------------
 
 func _district_specs() -> Array[Dictionary]:
+	# Sixteen road-bounded neighbourhoods fill the reference-map urban footprint.
+	# Each lot grid uses the exact same origin and spacing as its road grid.
+	# Count total remains 7,000 so the build stays suitable for the target laptop.
 	return [
-		{"name": "West Mumbai", "center": Vector2(-4300, -1200), "size": Vector2(1450, 1400), "count": 900, "spacing": 30.0, "road_spacing": 110.0, "road_width": 8.0, "w_min": 12.0, "w_max": 25.0, "d_min": 10.0, "d_max": 23.0, "floors_min": 2, "floors_max": 8, "kind": "residential"},
-		{"name": "North Mumbai", "center": Vector2(-3800, -3300), "size": Vector2(2100, 1200), "count": 800, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 1, "floors_max": 7, "kind": "suburban"},
-		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 200, "spacing": 30.0, "road_spacing": 90.0, "road_width": 8.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
-		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 1500, "spacing": 22.0, "road_spacing": 75.0, "road_width": DHARAVI_ALLEY_WIDTH, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
-		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 1100, "spacing": 30.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 13, "kind": "commercial"},
-		{"name": "South Mumbai", "center": Vector2(300, 3000), "size": Vector2(1600, 1450), "count": 800, "spacing": 34.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
-		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 900, "spacing": 34.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
-		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 600, "spacing": 36.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 14, "kind": "modern"},
-		{"name": "Thane Extension", "center": Vector2(3100, -3300), "size": Vector2(1300, 850), "count": 200, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 13.0, "w_max": 28.0, "d_min": 12.0, "d_max": 24.0, "floors_min": 2, "floors_max": 9, "kind": "suburban"}
+		{"name": "North Mumbai", "center": Vector2(-3900, -3650), "size": Vector2(2500, 1100), "count": 550, "spacing": 34.0, "road_spacing": 130.0, "road_width": 9.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 1, "floors_max": 8, "kind": "suburban"},
+		{"name": "Borivali", "center": Vector2(-5200, -2700), "size": Vector2(1100, 900), "count": 300, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 12.0, "w_max": 26.0, "d_min": 11.0, "d_max": 23.0, "floors_min": 1, "floors_max": 7, "kind": "suburban"},
+		{"name": "West Mumbai", "center": Vector2(-4550, -1550), "size": Vector2(1400, 1200), "count": 550, "spacing": 30.0, "road_spacing": 120.0, "road_width": 9.0, "w_min": 12.0, "w_max": 25.0, "d_min": 10.0, "d_max": 23.0, "floors_min": 2, "floors_max": 9, "kind": "residential"},
+		{"name": "Andheri-Bandra", "center": Vector2(-3300, -1350), "size": Vector2(1000, 1250), "count": 400, "spacing": 30.0, "road_spacing": 110.0, "road_width": 8.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 2, "floors_max": 10, "kind": "commercial"},
+		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 150, "spacing": 30.0, "road_spacing": 90.0, "road_width": 8.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
+		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 900, "spacing": 22.0, "road_spacing": 75.0, "road_width": 5.0, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
+		{"name": "Mahim-Sion", "center": Vector2(-2300, 700), "size": Vector2(1050, 1100), "count": 350, "spacing": 30.0, "road_spacing": 105.0, "road_width": 8.0, "w_min": 12.0, "w_max": 25.0, "d_min": 11.0, "d_max": 23.0, "floors_min": 2, "floors_max": 9, "kind": "residential"},
+		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 900, "spacing": 30.0, "road_spacing": 120.0, "road_width": 10.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 15, "kind": "commercial"},
+		{"name": "Worli-Lower Parel", "center": Vector2(250, 1900), "size": Vector2(1300, 800), "count": 250, "spacing": 32.0, "road_spacing": 115.0, "road_width": 9.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 16, "kind": "commercial"},
+		{"name": "South Mumbai", "center": Vector2(300, 3150), "size": Vector2(1600, 1450), "count": 550, "spacing": 34.0, "road_spacing": 125.0, "road_width": 9.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
+		{"name": "Colaba-Coastal", "center": Vector2(700, 4400), "size": Vector2(1000, 600), "count": 200, "spacing": 34.0, "road_spacing": 115.0, "road_width": 8.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 26.0, "floors_min": 2, "floors_max": 10, "kind": "heritage_cbd"},
+		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 550, "spacing": 34.0, "road_spacing": 125.0, "road_width": 9.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 13, "kind": "industrial_residential"},
+		{"name": "Chembur-Harbour", "center": Vector2(4950, 1700), "size": Vector2(950, 1100), "count": 250, "spacing": 32.0, "road_spacing": 115.0, "road_width": 9.0, "w_min": 13.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
+		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 450, "spacing": 36.0, "road_spacing": 130.0, "road_width": 10.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 15, "kind": "modern"},
+		{"name": "Thane Extension", "center": Vector2(3100, -3300), "size": Vector2(1300, 850), "count": 250, "spacing": 34.0, "road_spacing": 120.0, "road_width": 8.0, "w_min": 13.0, "w_max": 28.0, "d_min": 12.0, "d_max": 24.0, "floors_min": 2, "floors_max": 10, "kind": "suburban"},
+		{"name": "Eastern Expressway", "center": Vector2(4700, -3300), "size": Vector2(1400, 800), "count": 400, "spacing": 32.0, "road_spacing": 115.0, "road_width": 9.0, "w_min": 13.0, "w_max": 30.0, "d_min": 12.0, "d_max": 27.0, "floors_min": 2, "floors_max": 11, "kind": "modern"}
 	]
 
 
-# -----------------------------------------------------------------------------
-# LAND AND WATER
-# -----------------------------------------------------------------------------
+func get_world_map_districts() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for spec in _district_specs():
+		result.append({
+			"name": str(spec["name"]),
+			"center": spec["center"],
+			"size": spec["size"],
+			"spacing": float(spec["spacing"]),
+			"road_spacing": float(spec["road_spacing"]),
+			"road_width": float(spec["road_width"]),
+			"color": _district_map_color(str(spec["kind"]))
+		})
+	return result
+
+
+func _district_map_color(kind: String) -> Color:
+	match kind:
+		"dharavi":
+			return Color(0.10, 0.34, 0.60, 0.88)
+		"commercial":
+			return Color(0.62, 0.47, 0.30, 0.82)
+		"heritage_cbd":
+			return Color(0.68, 0.52, 0.34, 0.84)
+		"industrial_residential":
+			return Color(0.47, 0.52, 0.48, 0.84)
+		"modern":
+			return Color(0.35, 0.52, 0.58, 0.84)
+		"studio":
+			return Color(0.35, 0.49, 0.35, 0.80)
+		_:
+			return Color(0.43, 0.53, 0.38, 0.82)
+
+
+func get_world_map_landmasses() -> Array[Dictionary]:
+	return [
+		{"name": "West_North_Mumbai_Land", "points": PackedVector2Array([Vector2(-6150, -4650), Vector2(-3600, -4850), Vector2(-2350, -4450), Vector2(-1550, -3500), Vector2(-1450, -2200), Vector2(-1050, -1000), Vector2(-1150, 250), Vector2(-2250, 1350), Vector2(-4400, 1550), Vector2(-5900, 700), Vector2(-6200, -1800)]), "color": Color(0.28, 0.40, 0.27)},
+		{"name": "Central_South_Mumbai_Land", "points": PackedVector2Array([Vector2(-1350, -1150), Vector2(1750, -1250), Vector2(2050, -550), Vector2(1900, 650), Vector2(2250, 2050), Vector2(1500, 4400), Vector2(650, 4850), Vector2(-600, 4650), Vector2(-1650, 3450), Vector2(-1900, 1550), Vector2(-1350, 250)]), "color": Color(0.36, 0.42, 0.32)},
+		{"name": "East_Navi_Thane_Land", "points": PackedVector2Array([Vector2(2250, -4050), Vector2(5900, -3900), Vector2(6200, -2450), Vector2(6200, -700), Vector2(6100, 1500), Vector2(5300, 3400), Vector2(3450, 3750), Vector2(2250, 2600), Vector2(2050, 1000), Vector2(2350, -900)]), "color": Color(0.34, 0.42, 0.32)},
+		{"name": "Airport_Island", "points": PackedVector2Array([Vector2(-1050, -4300), Vector2(1900, -4300), Vector2(2300, -3450), Vector2(1900, -2450), Vector2(1050, -1900), Vector2(-550, -2050), Vector2(-1250, -3150)]), "color": Color(0.34, 0.40, 0.30)},
+		{"name": "Bombay_Wildlife_Forest_Island", "points": PackedVector2Array([Vector2(-6200, 1300), Vector2(-3200, 1050), Vector2(-2400, 1950), Vector2(-2550, 3800), Vector2(-3450, 4850), Vector2(-5350, 4900), Vector2(-6200, 3650)]), "color": Color(0.12, 0.31, 0.15)},
+		{"name": "Harbour_Islet", "points": PackedVector2Array([Vector2(600, 4850), Vector2(1500, 4780), Vector2(1900, 4900), Vector2(1600, 4950), Vector2(750, 4950)]), "color": Color(0.30, 0.40, 0.30)}
+	]
+
 
 func _create_ocean() -> void:
 	# Intentionally disabled in the current blockout. The final sea must be
@@ -146,43 +196,8 @@ func _create_continuous_city_land_base() -> void:
 
 
 func _create_landmasses() -> void:
-	_add_land_polygon("West_North_Mumbai_Land", PackedVector2Array([
-		Vector2(-6150, -4650), Vector2(-3600, -4850), Vector2(-2350, -4450),
-		Vector2(-1550, -3500), Vector2(-1450, -2200), Vector2(-1050, -1000),
-		Vector2(-1150, 250), Vector2(-2250, 1350), Vector2(-4400, 1550),
-		Vector2(-5900, 700), Vector2(-6200, -1800)
-	]), Color(0.28, 0.40, 0.27))
-
-	_add_land_polygon("Central_South_Mumbai_Land", PackedVector2Array([
-		Vector2(-1350, -1150), Vector2(1750, -1250), Vector2(2050, -550),
-		Vector2(1900, 650), Vector2(2250, 2050), Vector2(1500, 4400),
-		Vector2(650, 4850), Vector2(-600, 4650), Vector2(-1650, 3450),
-		Vector2(-1900, 1550), Vector2(-1350, 250)
-	]), Color(0.36, 0.42, 0.32))
-
-	_add_land_polygon("East_Navi_Thane_Land", PackedVector2Array([
-		Vector2(2250, -4050), Vector2(5900, -3900), Vector2(6200, -2450),
-		Vector2(6200, -700), Vector2(6100, 1500), Vector2(5300, 3400),
-		Vector2(3450, 3750), Vector2(2250, 2600), Vector2(2050, 1000),
-		Vector2(2350, -900)
-	]), Color(0.34, 0.42, 0.32))
-
-	_add_land_polygon("Airport_Island", PackedVector2Array([
-		Vector2(-1050, -4300), Vector2(1900, -4300), Vector2(2300, -3450),
-		Vector2(1900, -2450), Vector2(1050, -1900), Vector2(-550, -2050),
-		Vector2(-1250, -3150)
-	]), Color(0.34, 0.40, 0.30))
-
-	_add_land_polygon("Bombay_Wildlife_Forest_Island", PackedVector2Array([
-		Vector2(-6200, 1300), Vector2(-3200, 1050), Vector2(-2400, 1950),
-		Vector2(-2550, 3800), Vector2(-3450, 4850), Vector2(-5350, 4900),
-		Vector2(-6200, 3650)
-	]), Color(0.12, 0.31, 0.15))
-
-	_add_land_polygon("Harbour_Islet", PackedVector2Array([
-		Vector2(600, 4850), Vector2(1500, 4780), Vector2(1900, 4900),
-		Vector2(1600, 4950), Vector2(750, 4950)
-	]), Color(0.30, 0.40, 0.30))
+	for landmass in get_world_map_landmasses():
+		_add_land_polygon(str(landmass["name"]), landmass["points"], landmass["color"])
 
 
 func _add_land_polygon(polygon_name: String, points: PackedVector2Array, land_color: Color) -> void:
@@ -295,17 +310,27 @@ func _create_spawn_neighbourhood_roads() -> void:
 
 
 func _create_district_grid_connectors() -> void:
-	_connect_district_grid_pair("West Mumbai", "North Mumbai")
-	_connect_district_grid_pair("West Mumbai", "Dharavi")
-	_connect_district_grid_pair("Dharavi", "Central Mumbai")
+	_connect_district_grid_pair("Borivali", "North Mumbai")
+	_connect_district_grid_pair("Borivali", "West Mumbai")
 	_connect_district_grid_pair("North Mumbai", "Film City")
-	_connect_district_grid_pair("Film City", "Dharavi")
-	_connect_district_grid_pair("Central Mumbai", "South Mumbai")
-	_connect_district_grid_pair("Central Mumbai", "East Mumbai")
-	_connect_district_grid_pair("East Mumbai", "Navi Mumbai")
-	_connect_district_grid_pair("Navi Mumbai", "Thane Extension")
-	_connect_district_grid_pair("South Mumbai", "East Mumbai")
 	_connect_district_grid_pair("North Mumbai", "Thane Extension")
+	_connect_district_grid_pair("West Mumbai", "Andheri-Bandra")
+	_connect_district_grid_pair("Andheri-Bandra", "Dharavi")
+	_connect_district_grid_pair("Andheri-Bandra", "Mahim-Sion")
+	_connect_district_grid_pair("Film City", "Dharavi")
+	_connect_district_grid_pair("Dharavi", "Mahim-Sion")
+	_connect_district_grid_pair("Dharavi", "Central Mumbai")
+	_connect_district_grid_pair("Mahim-Sion", "Central Mumbai")
+	_connect_district_grid_pair("Central Mumbai", "Worli-Lower Parel")
+	_connect_district_grid_pair("Worli-Lower Parel", "South Mumbai")
+	_connect_district_grid_pair("South Mumbai", "Colaba-Coastal")
+	_connect_district_grid_pair("Central Mumbai", "East Mumbai")
+	_connect_district_grid_pair("East Mumbai", "Chembur-Harbour")
+	_connect_district_grid_pair("East Mumbai", "Navi Mumbai")
+	_connect_district_grid_pair("Chembur-Harbour", "South Mumbai")
+	_connect_district_grid_pair("Navi Mumbai", "Thane Extension")
+	_connect_district_grid_pair("Navi Mumbai", "Eastern Expressway")
+	_connect_district_grid_pair("Thane Extension", "Eastern Expressway")
 
 
 func _connect_district_grid_pair(first_name: String, second_name: String) -> void:
@@ -417,6 +442,23 @@ func _create_interdistrict_roads_and_bridges() -> void:
 		Vector2(-5850, -2500), Vector2(-5700, -1200), Vector2(-5550, 100),
 		Vector2(-5100, 1100), Vector2(-4300, 1600)
 	]), 16.0, ROAD_Y, Color(0.09, 0.10, 0.11), true, false)
+
+
+	_add_road_path("Borivali_North_Link", PackedVector2Array([
+		Vector2(-5600, -2800), Vector2(-5200, -2850), Vector2(-4800, -3300), Vector2(-4200, -3750), Vector2(-3500, -3650)
+	]), 18.0, ROAD_Y, Color(0.075, 0.085, 0.095), true, false)
+
+	_add_road_path("Western_Suburban_Arterial", PackedVector2Array([
+		Vector2(-5300, -1650), Vector2(-4550, -1550), Vector2(-3900, -1450), Vector2(-3300, -1350), Vector2(-2750, -800), Vector2(-2200, 100), Vector2(-1500, 400)
+	]), 20.0, ROAD_Y, Color(0.075, 0.085, 0.095), true, false)
+
+	_add_road_path("Central_Worli_South_Connector", PackedVector2Array([
+		Vector2(250, 1050), Vector2(250, 1500), Vector2(250, 1900), Vector2(300, 2450), Vector2(300, 3150), Vector2(700, 4400)
+	]), 18.0, ROAD_Y, Color(0.075, 0.085, 0.095), true, false)
+
+	_add_road_path("Eastern_Expressway_Arterial", PackedVector2Array([
+		Vector2(3100, -3600), Vector2(4000, -3500), Vector2(4700, -3300), Vector2(5050, -2650), Vector2(4700, -2050), Vector2(4200, -1200), Vector2(3900, 100), Vector2(4950, 1700), Vector2(4550, 2500)
+	]), 22.0, ROAD_Y, Color(0.075, 0.085, 0.095), true, false)
 
 
 func _add_road_path(road_name: String, points: PackedVector2Array, width: float, height: float, road_color: Color, add_marking: bool, is_bridge: bool = false) -> void:
