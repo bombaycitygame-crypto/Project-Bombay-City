@@ -211,12 +211,12 @@ func _draw_urban_blocks(map_rect: Rect2, district: Dictionary, target_position: 
 						lerpf(usable_start.x, usable_end.x, 0.28 + float(column) * 0.44),
 						lerpf(usable_start.y, usable_end.y, 0.28 + float(row) * 0.44)
 					)
-				var tile_a := _local_point(tile_center - Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
-				var tile_b := _local_point(tile_center + Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
-				var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
-				var palette_index := (block_x + block_z + row + column) % 3
-				var tile_color := Color(0.60, 0.65, 0.58, 0.92) if palette_index == 0 else Color(0.48, 0.56, 0.50, 0.92)
-				draw_rect(tile_rect, tile_color, true)
+					var tile_a := _local_point(tile_center - Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
+					var tile_b := _local_point(tile_center + Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
+					var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
+					var palette_index: int = (block_x + block_z + row + column) % 3
+					var tile_color: Color = Color(0.60, 0.65, 0.58, 0.92) if palette_index == 0 else Color(0.48, 0.56, 0.50, 0.92)
+					draw_rect(tile_rect, tile_color, true)
 
 
 func _draw_local_district_roads(map_rect: Rect2, district: Dictionary, target_position: Vector2, map_center: Vector2, scale: float) -> void:
