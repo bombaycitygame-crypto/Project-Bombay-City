@@ -170,6 +170,55 @@ func _draw_local_district(map_rect: Rect2, district: Dictionary, target_position
 	_draw_local_district_roads(map_rect, district, target_position, map_center, scale)
 
 
+func _draw_urban_blocks(map_rect: Rect2, district: Dictionary, target_position: Vector2, map_center: Vector2, scale: float, local_only: bool) -> void:
+	var center: Vector2 = district["center"]
+	var dimensions: Vector2 = district["size"]
+	var road_spacing := float(district["road_spacing"])
+	var lot_spacing := float(district["spacing"])
+	var road_width := float(district["road_width"])
+	var min_x := center.x - dimensions.x * 0.5
+	var min_z := center.y - dimensions.y * 0.5
+	var block_columns := int(ceil(dimensions.x / road_spacing))
+	var block_rows := int(ceil(dimensions.y / road_spacing))
+	var margin := road_width * 0.5 + 5.0
+	var district_color: Color = district["color"]
+	for block_x in range(block_columns):
+		var block_start_x := min_x + float(block_x) * road_spacing
+		var block_width := minf(road_spacing, center.x + dimensions.x * 0.5 - block_start_x)
+		if block_width <= margin * 2.0:
+			continue
+		for block_z in range(block_rows):
+			var block_start_z := min_z + float(block_z) * road_spacing
+			var block_depth := minf(road_spacing, center.y + dimensions.y * 0.5 - block_start_z)
+			if block_depth <= margin * 2.0:
+				continue
+			var block_center := Vector2(block_start_x + block_width * 0.5, block_start_z + block_depth * 0.5)
+			if local_only and block_center.distance_to(target_position) > LOCAL_RANGE_METRES + road_spacing:
+				continue
+			var usable_start := Vector2(block_start_x + margin, block_start_z + margin)
+			var usable_end := Vector2(block_start_x + block_width - margin, block_start_z + block_depth - margin)
+			var screen_start := _local_point(usable_start, target_position, map_center, scale)
+			var screen_end := _local_point(usable_end, target_position, map_center, scale)
+			var block_rect := Rect2(screen_start, screen_end - screen_start).abs()
+			if not block_rect.intersects(map_rect):
+				continue
+			draw_rect(block_rect, Color(0.11, 0.19, 0.16, 0.72), true)
+			var tile_width := minf(lot_spacing * 0.62, (usable_end.x - usable_start.x) * 0.42)
+			var tile_depth := minf(lot_spacing * 0.62, (usable_end.y - usable_start.y) * 0.42)
+			for row in range(2):
+				for column in range(2):
+					var tile_center := Vector2(
+						lerpf(usable_start.x, usable_end.x, 0.28 + float(column) * 0.44),
+						lerpf(usable_start.y, usable_end.y, 0.28 + float(row) * 0.44)
+					)
+				var tile_a := _local_point(tile_center - Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
+				var tile_b := _local_point(tile_center + Vector2(tile_width, tile_depth) * 0.5, target_position, map_center, scale)
+				var tile_rect := Rect2(tile_a, tile_b - tile_a).abs()
+				var palette_index := (block_x + block_z + row + column) % 3
+				var tile_color := Color(0.60, 0.65, 0.58, 0.92) if palette_index == 0 else Color(0.48, 0.56, 0.50, 0.92)
+				draw_rect(tile_rect, tile_color, true)
+
+
 func _draw_local_district_roads(map_rect: Rect2, district: Dictionary, target_position: Vector2, map_center: Vector2, scale: float) -> void:
 	var center: Vector2 = district["center"]
 	var dimensions: Vector2 = district["size"]
