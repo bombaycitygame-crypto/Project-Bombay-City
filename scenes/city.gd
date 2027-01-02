@@ -745,9 +745,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 						continue
 					if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
 						continue
-					if _near_railway_corridor(x, z, 42.0):
-				continue
-			candidates.append(Vector2(x, z))
+					candidates.append(Vector2(x, z))
 	_shuffle_vector2_array(candidates)
 
 	var body_transforms: Array[Transform3D] = []
@@ -1041,6 +1039,8 @@ func _create_small_cluster(cluster_name: String, center: Vector2, size: Vector2,
 		for column in range(columns):
 			var x := center.x - size.x * 0.5 + (float(column) + 0.5) * spacing
 			var z := center.y - size.y * 0.5 + (float(row) + 0.5) * spacing
+			if _near_railway_corridor(x, z, 42.0):
+				continue
 			candidates.append(Vector2(x, z))
 	_shuffle_vector2_array(candidates)
 
