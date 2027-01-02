@@ -173,10 +173,12 @@ func _update_train_coaches(state: Dictionary) -> void:
 		var coach_offset := (float(COACH_COUNT - 1) * 0.5 - float(coach_index)) * COACH_SPACING
 		var coach_distance := fposmod(centre_distance + coach_offset, _total_route_length)
 		var sample := _sample_route(coach_distance)
-		var centre_point: Vector2 = sample["position"]
+		var point: Vector2 = sample["position"]
 		var direction: Vector2 = sample["direction"]
-		var lateral := Vector2(direction.y, -direction.x)
-		var point := centre_point + lateral * TRAIN_TRACK_OFFSET
+		if is_instance_valid(_scene_root) and _scene_root.has_method("get_world_rail_track_sample_at_distance"):
+			var aligned_sample: Dictionary = _scene_root.call("get_world_rail_track_sample_at_distance", coach_distance, TRAIN_TRACK_OFFSET)
+			point = aligned_sample["position"]
+			direction = aligned_sample["direction"]
 		var deck_height := 0.43
 		if is_instance_valid(_scene_root) and _scene_root.has_method("get_world_rail_height_at_distance"):
 			deck_height = float(_scene_root.call("get_world_rail_height_at_distance", coach_distance))
