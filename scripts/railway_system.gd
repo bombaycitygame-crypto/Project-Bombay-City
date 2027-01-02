@@ -375,7 +375,7 @@ func _start_alighting_passenger(passenger: Node3D, coach: Node3D, station_root: 
 	passenger.global_position = door_world
 	passenger.set_meta("passenger_state", "alighting")
 	var door_local := station_root.to_local(door_world)
-	var platform_position := Vector3(side * 6.0, platform_top_y, clampf(door_local.z, -66.0, 66.0))
+	var platform_position := Vector3(side * 12.0, platform_top_y, clampf(door_local.z, -78.0, 78.0))
 	var tween := create_tween()
 	tween.tween_property(passenger, "position", platform_position, 1.0)
 	tween.tween_callback(Callable(self, "_walk_alighting_passenger_to_ramp").bind(passenger, station_root, side, platform_top_y))
@@ -385,9 +385,9 @@ func _walk_alighting_passenger_to_ramp(passenger: Node3D, station_root: Node3D, 
 	if not is_instance_valid(passenger) or not is_instance_valid(station_root):
 		return
 	var tween := create_tween()
-	tween.tween_property(passenger, "position", Vector3(side * 12.5, platform_top_y, 54.0), 1.2)
-	tween.tween_property(passenger, "position", Vector3(side * 29.0, 0.0, 54.0), 2.2)
-	tween.tween_property(passenger, "position", Vector3(side * 39.0, 0.0, 76.0), 1.6)
+	tween.tween_property(passenger, "position", Vector3(side * 28.0, platform_top_y, 0.0), 1.2)
+	tween.tween_property(passenger, "position", Vector3(side * 42.0, 0.0, 0.0), 2.2)
+	tween.tween_property(passenger, "position", Vector3(side * 65.0, 0.0, 35.0), 1.6)
 	tween.tween_callback(Callable(self, "_finish_alighting_passenger").bind(passenger))
 
 
@@ -434,7 +434,7 @@ func _try_board_train() -> void:
 		var platform_local := station_root.to_local(_player.global_position)
 		# Require Danny to be on one of the two raised platforms. Standing on
 		# the tracks beside a carriage is deliberately not a boarding position.
-		if absf(platform_local.x) < 2.0 or absf(platform_local.x) > 13.4 or absf(platform_local.z) > 72.0:
+		if absf(platform_local.x) < 6.0 or absf(platform_local.x) > 18.0 or absf(platform_local.z) > 84.0:
 			continue
 		var side: float = 1.0 if platform_local.x > 0.0 else -1.0
 		var platform_top_y := float(station_root.get_meta("platform_top_y", 1.37))
@@ -496,7 +496,7 @@ func _try_exit_train() -> void:
 		return
 	var platform_top_y := float(station_root.get_meta("platform_top_y", 1.37))
 	var side := _boarded_side.x
-	var local_exit := Vector3(side * 6.0, platform_top_y + 0.78, _boarded_door_z)
+	var local_exit := Vector3(side * 12.0, platform_top_y + 0.78, _boarded_door_z)
 	var exit_transform := station_root.global_transform * Transform3D(Basis.IDENTITY, local_exit)
 	_player.reparent(_scene_root, true)
 	_player.global_transform = exit_transform
