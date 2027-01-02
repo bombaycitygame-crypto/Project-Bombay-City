@@ -432,9 +432,11 @@ func _try_board_train() -> void:
 		if station_root == null:
 			continue
 		var platform_local := station_root.to_local(_player.global_position)
+		# Station platforms extend from 6.5 to 17.5 metres on each side.
+		# Door proximity below is the final boarding gate.
 		# Require Danny to be on one of the two raised platforms. Standing on
 		# the tracks beside a carriage is deliberately not a boarding position.
-		if absf(platform_local.x) < 6.0 or absf(platform_local.x) > 18.0 or absf(platform_local.z) > 84.0:
+		if absf(platform_local.x) < 6.5 or absf(platform_local.x) > 17.5 or absf(platform_local.z) > 82.0:
 			continue
 		var side: float = 1.0 if platform_local.x > 0.0 else -1.0
 		var platform_top_y := float(station_root.get_meta("platform_top_y", 1.37))
@@ -443,7 +445,7 @@ func _try_board_train() -> void:
 
 		var best_car: Node3D = null
 		var best_door_z := 0.0
-		var best_distance := 6.2
+		var best_distance := 9.0
 		for coach_value in state["coaches"]:
 			var coach := coach_value as Node3D
 			if coach == null:
