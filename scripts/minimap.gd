@@ -150,6 +150,7 @@ func _draw_local_gps() -> void:
 		_draw_local_district(map_rect, district, target_position, center, scale)
 
 	_draw_local_major_roads(target_position, center, scale)
+	_draw_local_railways(target_position, center, scale, map_rect)
 	_draw_danny_arrow(center, _local_heading(), 10.5)
 	var district_label := _district_name_at(target_position, districts)
 	draw_string(font, Vector2(9.0, size.y - 7.0), district_label.to_upper() + "  •  TAP TO OPEN CITY MAP", HORIZONTAL_ALIGNMENT_LEFT, size.x - 14.0, 7, Color(0.88, 0.94, 0.89))
@@ -403,21 +404,28 @@ func _draw_full_major_roads(map_rect: Rect2) -> void:
 
 
 func _draw_transit_lines(map_rect: Rect2) -> void:
-	var railway := PackedVector2Array([
-		Vector2(-5550, -3000), Vector2(-4650, -1850), Vector2(-3500, -1000),
-		Vector2(-2200, -450), Vector2(-900, 250), Vector2(250, 950),
-		Vector2(1050, 1900), Vector2(1150, 2850), Vector2(2500, 2200),
-		Vector2(3650, 900), Vector2(4550, -500), Vector2(4750, -2050)
-	])
-	var metro := PackedVector2Array([
-		Vector2(-4000, -3500), Vector2(-3000, -2450), Vector2(-1800, -1600),
-		Vector2(-350, -850), Vector2(1100, -200), Vector2(2600, -450),
-		Vector2(3850, -1500), Vector2(4850, -2300)
-	])
-	for index in range(railway.size() - 1):
-		draw_line(_world_to_full_map(railway[index], map_rect), _world_to_full_map(railway[index + 1], map_rect), Color(0.72, 0.77, 0.82, 0.95), 1.4, true)
-	for index in range(metro.size() - 1):
-		draw_line(_world_to_full_map(metro[index], map_rect), _world_to_full_map(metro[index + 1], map_rect), Color(0.82, 0.82, 0.75, 0.85), 1.0, true)
+	for route_data in _rail_routes():
+		var points: PackedVector2Array = route_data["points"]
+		for index in range(points.size() - 1):
+			draw_line(_world_to_full_map(points[index], map_rect), _world_to_full_map(points[index + 1], map_rect), Color(0.77, 0.87, 0.94, 0.98), 2.0, true)
+	for station in _rail_stations():
+		var world_position: Vector2 = station["position"]
+		var marker := _world_to_full_map(world_position, map_rect)
+		draw_circle(marker, 3.2, Color(0.04, 0.08, 0.11, 0.95))
+		draw_circle(marker, 2.2, Color(0.97, 0.87, 0.52, 1.0))
+
+
+func _draw_local_railways(target_position: Vector2, map_center: Vector2, scale: float, map_rect: Rect2) -> void:
+	for route_data in _rail_routes():
+		var points: PackedVector2Array = route_data["points"]
+		for index in range(points.size() - 1):
+			var nearest := Geometry2D.get_closest_point_to_segment(target_position, points[index], points[index + 1])
+			if nearest.distance_to(target_position) <= LOCAL_RANGE_METRES + 100.0:
+				draw_line(_local_point(points[index], target_position, map_center, scale), _local_point(points[index + 1], target_position, map_center, scale), Color(0.75, 0.87, 0.96, 0.98), 2.0, true)
+	for station in _rail_stations():
+		var point: Vector2 = station["position"]
+		if point.distance_to(target_position) <= LOCAL_RANGE_METRES + 70.0:
+			draw_circle(_local_point(point, target_position, map_center, scale), 2.5, Color(1.0, 0.86, 0.45, 1.0))
 
 
 func _draw_full_district_labels(map_rect: Rect2, districts: Array[Dictionary]) -> void:
@@ -492,7 +500,7 @@ func _draw_world_overview_panel(panel_rect: Rect2, districts: Array[Dictionary])
 
 	draw_string(font, Vector2(x, y), "KEY LOCATIONS", HORIZONTAL_ALIGNMENT_LEFT, width, 12, Color(1.0, 0.80, 0.34))
 	y += 20.0
-	var keys := ["AIRPORT  •  FILM CITY", "DHARAVI  •  CENTRAL", "BEACHES  •  COAST", "WILDLIFE  •  PARKS", "PORT  •  DOCKYARD", "RAILWAY  •  METRO"]
+	var keys := ["AIRPORT  •  FILM CITY", "DHARAVI  •  CENTRAL", "BEACHES  •  COAST", "WILDLIFE  •  PARKS", "PORT  •  DOCKYARD", "MUMBAI LOCAL  •  17 STATIONS", "TRAIN HEADWAY  •  7 MINUTES"]
 	for entry in keys:
 		draw_string(font, Vector2(x, y), entry, HORIZONTAL_ALIGNMENT_LEFT, width, 8, Color(0.86, 0.92, 0.88))
 		y += 13.0
@@ -589,6 +597,30 @@ func _landmasses() -> Array[Dictionary]:
 			if item is Dictionary:
 				result.append(item)
 		if not result.is_empty():
+			return result
+	return []
+
+
+func _rail_routes() -> Array[Dictionary]:
+	var scene_root := get_tree().current_scene
+	if scene_root != null and scene_root.has_method("get_world_rail_routes"):
+		var live_data: Array = scene_root.call("get_world_rail_routes")
+		var result: Array[Dictionary] = []
+		for item in live_data:
+			if item is Dictionary:
+				result.append(item)
+			return result
+	return []
+
+
+func _rail_stations() -> Array[Dictionary]:
+	var scene_root := get_tree().current_scene
+	if scene_root != null and scene_root.has_method("get_world_rail_stations"):
+		var live_data: Array = scene_root.call("get_world_rail_stations")
+		var result: Array[Dictionary] = []
+		for item in live_data:
+			if item is Dictionary:
+				result.append(item)
 			return result
 	return []
 
