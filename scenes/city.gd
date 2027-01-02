@@ -1215,7 +1215,7 @@ func get_world_rail_routes() -> Array[Dictionary]:
 		Vector2(-3900, -3650)  # close the circular line
 	])
 	var result: Array[Dictionary] = []
-	result.append({"name": "Mumbai Local", "points": route, "height": 8.0})
+	result.append({"name": "Mumbai Local", "points": route, "height": 0.85})
 	return result
 
 
@@ -1252,6 +1252,26 @@ func _create_transit_network() -> void:
 	var rail_height := 0.85
 	_add_rail_path(rail_root, "Mumbai_Local_Main_Line", points, rail_height, Color(0.34, 0.38, 0.42), true)
 
+	# Road bridges are generated only at actual road/rail intersections.
+	# The railway remains at ground level everywhere else.
+	var bridge_index := 0
+	var bridge_distance := 45.0
+	while bridge_distance < total_length - 45.0:
+		var crossing := _sample_rail_route(points, bridge_distance)
+		var crossing_point: Vector2 = crossing["position"]
+		var rail_direction: Vector2 = crossing["direction"]
+		if _near_any_district_road(crossing_point, 16.0):
+			var road_direction := Vector2(-rail_direction.y, rail_direction.x).normalized()
+			var road_start := crossing_point - road_direction * 48.0
+			var road_mid_a := crossing_point - road_direction * 18.0
+			var road_mid_b := crossing_point + road_direction * 18.0
+			var road_end := crossing_point + road_direction * 48.0
+			_add_road_segment(rail_root, road_start, road_mid_a, 12.0, 1.8, "Rail_Crossing_Road_Ramp_A_%02d" % bridge_index, Color(0.12, 0.13, 0.14), true, false)
+			_add_road_segment(rail_root, road_mid_a, road_mid_b, 12.0, 4.8, "Rail_Crossing_Road_Bridge_%02d" % bridge_index, Color(0.12, 0.13, 0.14), true, false)
+			_add_road_segment(rail_root, road_mid_b, road_end, 12.0, 1.8, "Rail_Crossing_Road_Ramp_B_%02d" % bridge_index, Color(0.12, 0.13, 0.14), true, false)
+			bridge_index += 1
+		bridge_distance += 90.0
+
 	# Batches of piers keep long elevated spans readable without creating
 	# hundreds of separate draw calls. Piers are kept off road junctions.
 	var pier_transforms: Array[Transform3D] = []
@@ -1271,7 +1291,7 @@ func _create_transit_network() -> void:
 
 	for station in stations:
 		_create_railway_station(rail_root, station, rail_height, points)
-	print("Mumbai Local railway: %d named stations, elevated city loop, and road crossings separated by viaduct." % stations.size())
+	print("Mumbai Local railway: %d named ground-level stations, with road bridges only at crossing points." % stations.size())
 
 
 func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: float, route: PackedVector2Array) -> void:
