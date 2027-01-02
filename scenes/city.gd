@@ -1140,10 +1140,20 @@ func _create_port_and_dockyard() -> void:
 
 
 func _create_beaches_and_coastal_details() -> void:
+	# North-coast beach facing the sheltered water channel below the airport.
+	# The shallow bay is kept inside the open water gap between the airport
+	# island and Central Mumbai; the sand is placed on the southern shoreline.
+	_add_water_patch("Central_North_Beach_Bay_Water", Vector3(250.0, WATER_Y, -1575.0), Vector3(2050.0, 0.18, 520.0), Color(0.035, 0.28, 0.48))
+	_add_box_visual(_world_root, "Central_North_Beach_Sand", Vector3(1780.0, 0.16, 92.0), Vector3(300.0, 0.09, -1288.0), Color(0.88, 0.79, 0.57))
+	_add_box_visual(_world_root, "Central_North_Beach_Shoreline", Vector3(1780.0, 0.08, 12.0), Vector3(300.0, 0.19, -1338.0), Color(0.72, 0.67, 0.53))
 	_add_box_visual(_world_root, "Juhu_Beach_Sand", Vector3(950, 0.12, 95), Vector3(-5350, 0.05, -1600), Color(0.83, 0.76, 0.56))
 	_add_box_visual(_world_root, "Versova_Beach_Sand", Vector3(700, 0.12, 75), Vector3(-5800, 0.05, -500), Color(0.86, 0.78, 0.58))
 	_add_box_visual(_world_root, "Worli_Sea_Face_Promenade", Vector3(700, 0.20, 28), Vector3(-800, 0.14, 2100), Color(0.56, 0.57, 0.55))
 	_add_box_visual(_world_root, "South_Coast_Beach", Vector3(900, 0.12, 85), Vector3(950, 0.05, 4400), Color(0.84, 0.77, 0.57))
+	# Small beach access promenade and palms make the new shoreline readable.
+	for index in range(9):
+		var x := -500.0 + float(index) * 200.0
+		_add_box_visual(_world_root, "Central_Beach_Promenade_Light_Base_%02d" % index, Vector3(1.4, 0.16, 1.4), Vector3(x, 0.16, -1222.0), Color(0.34, 0.32, 0.27))
 
 
 # -----------------------------------------------------------------------------
