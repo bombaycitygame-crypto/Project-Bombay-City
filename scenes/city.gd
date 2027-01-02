@@ -33,9 +33,9 @@ var _land_polygons: Array[PackedVector2Array] = []
 var _road_segments_for_rail: Array[Dictionary] = []
 var _rail_bridge_intervals: Array[Dictionary] = []
 const RAIL_BASE_DECK_HEIGHT: float = 0.43
-const RAIL_BRIDGE_DECK_HEIGHT: float = 6.35
-const RAIL_RAMP_LENGTH: float = 100.0
-const RAIL_BRIDGE_HALF_SPAN: float = 34.0
+const RAIL_BRIDGE_DECK_HEIGHT: float = 9.0
+const RAIL_RAMP_LENGTH: float = 145.0
+const RAIL_BRIDGE_HALF_SPAN: float = 46.0
 
 var _camera_modes: Array[Dictionary] = [
 	{"name": "Close", "offset": Vector3(0.0, 2.6, 6.0), "pitch": -0.40, "fov": 68.0},
@@ -183,7 +183,7 @@ func _create_urban_fill_zone(parent: Node3D, zone: Dictionary) -> int:
 			var z := center.y - dimensions.y * 0.5 + (float(row) + 0.5) * spacing
 			if _near_major_road(x, z, 12.0):
 				continue
-			if _near_railway_corridor(x, z, 42.0):
+			if _near_railway_corridor(x, z, 105.0):
 				continue
 			if _is_reserved_civic_lot(x, z):
 				continue
@@ -814,7 +814,7 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 					var z := block_start_z + setback + float(row) * lot_step_z
 					if _near_local_road(x, z, center, size, road_spacing, road_width):
 						continue
-					if _near_railway_corridor(x, z, 42.0):
+					if _near_railway_corridor(x, z, 105.0):
 						continue
 					if _is_reserved_civic_lot(x, z):
 						continue
@@ -1135,7 +1135,7 @@ func _create_small_cluster(cluster_name: String, center: Vector2, size: Vector2,
 		for column in range(columns):
 			var x := center.x - size.x * 0.5 + (float(column) + 0.5) * spacing
 			var z := center.y - size.y * 0.5 + (float(row) + 0.5) * spacing
-			if _near_railway_corridor(x, z, 42.0):
+			if _near_railway_corridor(x, z, 105.0):
 				continue
 			candidates.append(Vector2(x, z))
 	_shuffle_vector2_array(candidates)
@@ -1288,53 +1288,77 @@ func _create_beaches_and_coastal_details() -> void:
 # Elevated viaduct keeps the train physically separated from street traffic.
 # -----------------------------------------------------------------------------
 
-func get_world_rail_routes() -> Array[Dictionary]:
-	var route := PackedVector2Array([
-		Vector2(-3900, -3650), # North Mumbai
-		Vector2(-5200, -2700), # Borivali
-		Vector2(-4550, -1550), # West Mumbai
-		Vector2(-3300, -1350), # Andheri-Bandra
-		Vector2(-2000, -3000), # Film City
-		Vector2(1750, -2600),  # Airport
-		Vector2(2600, -3600),  # Thane Extension
-		Vector2(4700, -3300),  # Eastern Expressway
-		Vector2(4500, -2100),  # Navi Mumbai
-		Vector2(4950, 1700),   # Chembur-Harbour
-		Vector2(3700, 100),    # East Mumbai
-		Vector2(-250, 360),    # Central Mumbai
-		Vector2(-1800, -500),  # Dharavi
-		Vector2(-2300, 700),   # Mahim-Sion
-		Vector2(250, 1900),    # Worli-Lower Parel
-		Vector2(1050, 3150),   # South Mumbai
-		Vector2(-200, 4400),   # Colaba-Coastal
-		Vector2(-3900, -3650)  # close the circular line
+const RAIL_CURVE_SUBDIVISIONS: int = 12
+
+func _rail_control_points() -> PackedVector2Array:
+	return PackedVector2Array([
+		Vector2(-3900, -3650),
+		Vector2(-5200, -2700),
+		Vector2(-4550, -1550),
+		Vector2(-3300, -1350),
+		Vector2(-2000, -3000),
+		Vector2(1750, -2600),
+		Vector2(2600, -3600),
+		Vector2(4700, -3300),
+		Vector2(4500, -2100),
+		Vector2(4950, 1700),
+		Vector2(3700, 100),
+		Vector2(-250, 360),
+		Vector2(-1800, -500),
+		Vector2(-2300, 700),
+		Vector2(250, 1900),
+		Vector2(1050, 3150),
+		Vector2(-200, 4400)
 	])
+
+
+func _smooth_closed_rail_route() -> PackedVector2Array:
+	var controls := _rail_control_points()
+	var count := controls.size()
+	var smooth := PackedVector2Array()
+	for index in range(count):
+		var p0 := controls[posmod(index - 1, count)]
+		var p1 := controls[index]
+		var p2 := controls[(index + 1) % count]
+		var p3 := controls[(index + 2) % count]
+		for sample_index in range(RAIL_CURVE_SUBDIVISIONS):
+			var t := float(sample_index) / float(RAIL_CURVE_SUBDIVISIONS)
+			var t2 := t * t
+			var t3 := t2 * t
+			var point := 0.5 * (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			)
+			smooth.append(point)
+	smooth.append(controls[0])
+	return smooth
+
+
+func get_world_rail_routes() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	result.append({"name": "Mumbai Local", "points": route, "height": 0.85})
+	result.append({"name": "Mumbai Local", "points": _smooth_closed_rail_route(), "height": 0.85})
 	return result
 
 
 func get_world_rail_stations() -> Array[Dictionary]:
-	return [
-		{"name": "North Mumbai", "route_index": 0, "position": Vector2(-3900, -3650)},
-		{"name": "Borivali", "route_index": 1, "position": Vector2(-5200, -2700)},
-		{"name": "West Mumbai", "route_index": 2, "position": Vector2(-4550, -1550)},
-		{"name": "Andheri-Bandra", "route_index": 3, "position": Vector2(-3300, -1350)},
-		{"name": "Film City", "route_index": 4, "position": Vector2(-2000, -3000)},
-		{"name": "Airport Terminal", "route_index": 5, "position": Vector2(1750, -2600)},
-		{"name": "Thane Extension", "route_index": 6, "position": Vector2(2600, -3600)},
-		{"name": "Eastern Expressway", "route_index": 7, "position": Vector2(4700, -3300)},
-		{"name": "Navi Mumbai", "route_index": 8, "position": Vector2(4500, -2100)},
-		{"name": "Chembur Harbour", "route_index": 9, "position": Vector2(4950, 1700)},
-		{"name": "East Mumbai", "route_index": 10, "position": Vector2(3700, 100)},
-		{"name": "Central Mumbai", "route_index": 11, "position": Vector2(-250, 360)},
-		{"name": "Dharavi", "route_index": 12, "position": Vector2(-1800, -500)},
-		{"name": "Mahim-Sion", "route_index": 13, "position": Vector2(-2300, 700)},
-		{"name": "Worli-Lower Parel", "route_index": 14, "position": Vector2(250, 1900)},
-		{"name": "South Mumbai", "route_index": 15, "position": Vector2(1050, 3150)},
-		{"name": "Colaba-Coastal", "route_index": 16, "position": Vector2(-200, 4400)}
+	var controls := _rail_control_points()
+	var station_names: Array[String] = [
+		"North Mumbai", "Borivali", "West Mumbai", "Andheri-Bandra",
+		"Film City", "Airport Terminal", "Thane Extension",
+		"Eastern Expressway", "Navi Mumbai", "Chembur Harbour",
+		"East Mumbai", "Central Mumbai", "Dharavi", "Mahim-Sion",
+		"Worli-Lower Parel", "South Mumbai", "Colaba-Coastal"
 	]
-
+	var result: Array[Dictionary] = []
+	for index in range(controls.size()):
+		result.append({
+			"name": station_names[index],
+			"route_index": index * RAIL_CURVE_SUBDIVISIONS,
+			"position": controls[index]
+		})
+	return result
 
 func _create_transit_network() -> void:
 	var rail_root := Node3D.new()
@@ -1864,6 +1888,15 @@ func _create_shopping_complex(parent: Node3D, complex_name: String, center: Vect
 
 
 func _add_special_solid(parent: Node3D, node_name: String, center: Vector3, dimensions: Vector3, color: Color) -> void:
+	# Keep all major authored buildings and landmark footprints clear of the
+	# railway envelope. Airport runway/terminal and port infrastructure are
+	# explicitly exempt because they are separate transport precincts.
+	var transport_infrastructure := node_name.begins_with("Airport_") or node_name.begins_with("Port_")
+	if not transport_infrastructure:
+		var rail_clearance := maxf(dimensions.x, dimensions.z) * 0.5 + 38.0
+		if _near_railway_corridor(center.x, center.z, rail_clearance):
+			push_warning("Skipped %s: its footprint overlaps the Mumbai Local rail safety corridor." % node_name)
+			return
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = center
@@ -1882,7 +1915,6 @@ func _add_special_solid(parent: Node3D, node_name: String, center: Vector3, dime
 	visual.position = Vector3(0.0, dimensions.y * 0.5, 0.0)
 	visual.material_override = _make_material(color, 0.88, 0.0)
 	body.add_child(visual)
-
 
 func _add_emissive_sign(parent: Node3D, node_name: String, world_position: Vector3, dimensions: Vector3, color: Color) -> void:
 	var sign_mesh := MeshInstance3D.new()
