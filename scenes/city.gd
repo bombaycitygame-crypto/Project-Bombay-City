@@ -1578,11 +1578,13 @@ func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, fin
 	segment_root.transform = Transform3D(basis, midpoint)
 	parent.add_child(segment_root)
 
+	var elevated_segment := maxf(start_height, finish_height) > RAIL_BASE_DECK_HEIGHT + 0.65
+	var deck_width := 6.2 if elevated_segment else 4.6
 	var deck := StaticBody3D.new()
-	deck.name = rail_name + "_Track_Bed"
+	deck.name = rail_name + ("_Overpass_Deck" if elevated_segment else "_Ground_Track_Bed")
 	segment_root.add_child(deck)
 	var deck_mesh := BoxMesh.new()
-	deck_mesh.size = Vector3(4.6, 0.36, length)
+	deck_mesh.size = Vector3(deck_width, 0.36, length)
 	var deck_visual := MeshInstance3D.new()
 	deck_visual.name = "Concrete_Rail_Bed"
 	deck_visual.mesh = deck_mesh
@@ -1604,6 +1606,26 @@ func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, fin
 		rail.position = Vector3(side * 1.15, 0.29, 0.0)
 		rail.material_override = rail_material
 		segment_root.add_child(rail)
+
+	if elevated_segment:
+		# Raised rail spans have broad shoulders and physical parapets. These
+		# stay on the train deck, while the road below remains untouched.
+		for side in [-1.0, 1.0]:
+			var parapet_body := StaticBody3D.new()
+			parapet_body.name = "Train_Overpass_Parapet"
+			parapet_body.position = Vector3(side * (deck_width * 0.5 - 0.22), 0.48, 0.0)
+			segment_root.add_child(parapet_body)
+			var parapet_mesh := BoxMesh.new()
+			parapet_mesh.size = Vector3(0.34, 0.88, length)
+			var parapet_visual := MeshInstance3D.new()
+			parapet_visual.mesh = parapet_mesh
+			parapet_visual.material_override = _make_material(Color(0.48, 0.51, 0.52), 0.82, 0.0)
+			parapet_body.add_child(parapet_visual)
+			var parapet_collision := CollisionShape3D.new()
+			var parapet_shape := BoxShape3D.new()
+			parapet_shape.size = parapet_mesh.size
+			parapet_collision.shape = parapet_shape
+			parapet_body.add_child(parapet_collision)
 
 	if add_sleepers:
 		var sleeper_count := maxi(1, int(length / 7.0))
