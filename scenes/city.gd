@@ -292,11 +292,14 @@ func _create_continuous_city_land_base() -> void:
 	# District terrain polygons and streets are layered above this surface.
 	var land_body := StaticBody3D.new()
 	land_body.name = "Continuous_City_Land_Base"
-	land_body.position = Vector3(0.0, -0.51, 0.0)
+	# Continuous collision floor sits just below the visible grass.
+	land_body.position = Vector3(0.0, -0.20, 0.0)
+	land_body.collision_layer = 1
+	land_body.collision_mask = 1
 	_world_root.add_child(land_body)
 
 	var land_shape := BoxShape3D.new()
-	land_shape.size = Vector3(WORLD_WIDTH, 1.0, WORLD_DEPTH)
+	land_shape.size = Vector3(WORLD_WIDTH, 0.50, WORLD_DEPTH)
 	var land_collision := CollisionShape3D.new()
 	land_collision.shape = land_shape
 	land_body.add_child(land_collision)
