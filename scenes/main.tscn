@@ -23,7 +23,7 @@ rotation_degrees = Vector3(-45, -30, 0)
 shadow_enabled = true
 
 [node name="Danny" parent="." instance=ExtResource("1")]
-position = Vector3(0, 1, 0)
+position = Vector3(0, 1, 220)
 
 [node name="GPSOverlay" type="CanvasLayer" parent="."]
 layer = 10
