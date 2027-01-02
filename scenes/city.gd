@@ -1498,7 +1498,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			passenger.set_meta("passenger_state", "waiting_on_platform")
 			var px: float = side * _rng.randf_range(3.2, 11.2)
 			var pz := _rng.randf_range(-66.0, 66.0)
-			passenger.position = Vector3(px, platform_top_y + 0.58, pz)
+			passenger.position = Vector3(px, platform_top_y + 0.10, pz)
 			var body := MeshInstance3D.new()
 			var body_mesh := CapsuleMesh.new()
 			body_mesh.radius = 0.25
