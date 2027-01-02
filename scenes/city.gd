@@ -1254,6 +1254,7 @@ func _create_transit_network() -> void:
 
 	# Road bridges are generated only at actual road/rail intersections.
 	# The railway remains at ground level everywhere else.
+	var total_length := _rail_route_length(points)
 	var bridge_index := 0
 	var bridge_distance := 45.0
 	while bridge_distance < total_length - 45.0:
@@ -1272,22 +1273,7 @@ func _create_transit_network() -> void:
 			bridge_index += 1
 		bridge_distance += 90.0
 
-	# Batches of piers keep long elevated spans readable without creating
-	# hundreds of separate draw calls. Piers are kept off road junctions.
-	var pier_transforms: Array[Transform3D] = []
-	var pier_colors: Array[Color] = []
-	var total_length := _rail_route_length(points)
-	var support_distance := 55.0
-	while support_distance < total_length - 35.0:
-		var sample := _sample_rail_route(points, support_distance)
-		var point: Vector2 = sample["position"]
-		if false and not _near_any_district_road(point, 18.0) and not _point_in_airport_or_port(point):
-			pier_transforms.append(_scaled_transform(Vector3(point.x, rail_height * 0.5, point.y), Vector3(1.35, rail_height, 1.35)))
-			pier_colors.append(Color(0.43, 0.46, 0.47))
-		support_distance += 110.0
-	var pier_mesh := BoxMesh.new()
-	pier_mesh.size = Vector3.ONE
-	_add_colored_multimesh(rail_root, "Elevated_Railway_Support_Piers", pier_transforms, pier_colors, Vector2.ZERO, Vector2(WORLD_WIDTH, WORLD_DEPTH), rail_height + 2.0, pier_mesh)
+	# Ground-level railway: no elevated viaduct supports are generated.
 
 	for station in stations:
 		_create_railway_station(rail_root, station, rail_height, points)
