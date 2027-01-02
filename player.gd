@@ -18,6 +18,7 @@ var _character_visual: Node3D
 var _gait_phase: float = 0.0
 var _ground_probe: ShapeCast3D
 var _last_safe_position: Vector3 = Vector3(0.0, 1.0, 0.0)
+var _blocked_time: float = 0.0
 
 
 func _ready() -> void:
@@ -96,14 +97,39 @@ func _physics_process(delta: float) -> void:
 			if height_delta > -0.65 and height_delta < 0.28 and not is_on_floor():
 				velocity.y = maxf(velocity.y, 0.0)
 
+	var position_before_move := global_position
 	move_and_slide()
 
+	# Track a genuinely safe position only when Danny is grounded and not
+	# pressing against a wall. If a building or prop traps his capsule, recover
+	# to that position instead of leaving the player stuck indefinitely.
+	var actual_horizontal := Vector2(
+		global_position.x - position_before_move.x,
+		global_position.z - position_before_move.z
+	).length()
+	var requested_horizontal := Vector2(velocity.x, velocity.z).length()
+	if requested_horizontal > 1.0 and actual_horizontal < maxf(0.025, requested_horizontal * delta * 0.12) and is_on_wall():
+		_blocked_time += delta
+	else:
+		_blocked_time = 0.0
+
+	if _blocked_time >= 0.85:
+		var recovery_position := _last_safe_position
+		if recovery_position.distance_to(global_position) < 1.5:
+			recovery_position -= forward_direction * 1.25
+		global_position = recovery_position + Vector3(0.0, 0.08, 0.0)
+		velocity = Vector3.ZERO
+		_blocked_time = 0.0
+		if _ground_probe != null:
+			_ground_probe.force_shapecast_update()
+
 	# Recover from rare collision seams so Danny cannot fall below the map.
-	if is_on_floor() and global_position.y > -0.25:
+	if is_on_floor() and global_position.y > -0.25 and not is_on_wall():
 		_last_safe_position = global_position
 	elif global_position.y < -2.0:
 		global_position = _last_safe_position
 		velocity = Vector3.ZERO
+		_blocked_time = 0.0
 		_ground_probe.force_shapecast_update()
 
 	_animate_walk_cycle(delta)
