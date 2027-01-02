@@ -1485,7 +1485,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 
 	# Two parallel rail alignments, each with its own platform island.
 	for track_side in [-1.0, 1.0]:
-		var track_center := track_side * 5.0
+		var track_center: float = track_side * 5.0
 		for rail_x in [-0.72, 0.72]:
 			var rail_visual := MeshInstance3D.new()
 			var rail_mesh := BoxMesh.new()
@@ -1504,7 +1504,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			sleeper.position = Vector3(track_center, rail_height - 0.08, -82.0 + float(sleeper_index) * 5.45)
 			sleeper.material_override = _make_material(Color(0.16, 0.17, 0.17), 0.95, 0.0)
 			station_root.add_child(sleeper)
-		var platform_center := track_side * 12.0
+		var platform_center: float = track_side * 12.0
 		var platform_body := StaticBody3D.new()
 		platform_body.name = "Passenger_Platform_%s" % ("East" if track_side > 0.0 else "West")
 		platform_body.position = Vector3(platform_center, platform_top_y - 0.25, 0.0)
