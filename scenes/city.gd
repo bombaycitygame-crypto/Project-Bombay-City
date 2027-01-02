@@ -596,10 +596,68 @@ func _create_interdistrict_roads_and_bridges() -> void:
 
 func _add_road_path(road_name: String, points: PackedVector2Array, width: float, height: float, road_color: Color, add_marking: bool, is_bridge: bool = false) -> void:
 	for i in range(points.size() - 1):
-		_add_road_segment(_world_root, points[i], points[i + 1], width, height, road_name, road_color, add_marking, is_bridge)
-	# Add solid, collidable caps at turns and intersections to hide tiny gaps.
+		for piece in _clip_road_segment_around_stations(points[i], points[i + 1], width * 0.5 + 3.0):
+			_add_road_segment(_world_root, piece["start"], piece["finish"], width, height, road_name, road_color, add_marking, is_bridge)
 	for point in points:
-		_add_road_junction_disc(road_name + "_Junction", point, width, height, road_color)
+		if not _near_station_precinct(point, width * 0.5 + 3.0):
+			_add_road_junction_disc(road_name + "_Junction", point, width, height, road_color)
+
+
+func _clip_road_segment_around_stations(start: Vector2, finish: Vector2, clearance: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var route: PackedVector2Array = get_world_rail_routes()[0]["points"]
+	var delta := finish - start
+	var blocked: Array[Vector2] = []
+	for station in get_world_rail_stations():
+		var station_position: Vector2 = station["position"]
+		var route_index := int(station["route_index"])
+		var before := route[maxi(0, route_index - 1)]
+		var after := route[mini(route_index + 1, route.size() - 1)]
+		if route_index == 0:
+			before = route[route.size() - 2]
+		var axis := (after - before).normalized()
+		var lateral := Vector2(-axis.y, axis.x)
+		var local_start := start - station_position
+		var t0 := 0.0
+		var t1 := 1.0
+		for item in [
+			{"origin": local_start.dot(axis), "delta": delta.dot(axis), "half": 112.0 + clearance},
+			{"origin": local_start.dot(lateral), "delta": delta.dot(lateral), "half": 82.0 + clearance}
+		]:
+			var origin := float(item["origin"])
+			var change := float(item["delta"])
+			var half_extent := float(item["half"])
+			if absf(change) < 0.0001:
+				if absf(origin) > half_extent:
+					t0 = 1.0
+					t1 = 0.0
+					break
+			else:
+				var a := (-half_extent - origin) / change
+				var b := (half_extent - origin) / change
+				t0 = maxf(t0, minf(a, b))
+				t1 = minf(t1, maxf(a, b))
+		if t0 < t1 and t1 > 0.0 and t0 < 1.0:
+			blocked.append(Vector2(clampf(t0, 0.0, 1.0), clampf(t1, 0.0, 1.0)))
+	if blocked.is_empty():
+		result.append({"start": start, "finish": finish})
+		return result
+	blocked.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var merged: Array[Vector2] = []
+	for interval in blocked:
+		if merged.is_empty() or interval.x > merged[merged.size() - 1].y:
+			merged.append(interval)
+		else:
+			var prior := merged[merged.size() - 1]
+			merged[merged.size() - 1] = Vector2(prior.x, maxf(prior.y, interval.y))
+	var cursor := 0.0
+	for interval in merged:
+		if interval.x > cursor + 0.0001:
+			result.append({"start": start.lerp(finish, cursor), "finish": start.lerp(finish, interval.x)})
+		cursor = maxf(cursor, interval.y)
+	if cursor < 0.9999:
+		result.append({"start": start.lerp(finish, cursor), "finish": finish})
+	return result
 
 
 func _add_road_junction_disc(road_name: String, point: Vector2, width: float, height: float, road_color: Color) -> void:
@@ -631,7 +689,7 @@ func _add_road_segment(parent: Node3D, start: Vector2, finish: Vector2, width: f
 	if length < 1.0:
 		return
 	# Keep a source-of-truth road graph for rail crossing detection and lot clearance.
-	if parent == _world_root and width >= 5.0:
+	if parent == _world_root and width >= 5.0 and not _near_station_precinct((start + finish) * 0.5, width * 0.5 + 3.0):
 		_road_segments_for_rail.append({
 			"start": start,
 			"finish": finish,
@@ -954,6 +1012,23 @@ func _near_major_road(x: float, z: float, clearance: float) -> bool:
 			var closest := Geometry2D.get_closest_point_to_segment(sample, route[segment_index], route[segment_index + 1])
 			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
 				return true
+	return false
+
+
+func _near_station_precinct(point: Vector2, clearance: float = 0.0) -> bool:
+	var route: PackedVector2Array = get_world_rail_routes()[0]["points"]
+	for station in get_world_rail_stations():
+		var station_position: Vector2 = station["position"]
+		var route_index := int(station["route_index"])
+		var before := route[maxi(0, route_index - 1)]
+		var after := route[mini(route_index + 1, route.size() - 1)]
+		if route_index == 0:
+			before = route[route.size() - 2]
+		var axis := (after - before).normalized()
+		var lateral := Vector2(-axis.y, axis.x)
+		var relative := point - station_position
+		if absf(relative.dot(axis)) <= 112.0 + clearance and absf(relative.dot(lateral)) <= 82.0 + clearance:
+			return true
 	return false
 
 
@@ -1392,120 +1467,99 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	var station_name := str(station["name"])
 	var route_index := int(station["route_index"])
 	var station_position: Vector2 = station["position"]
-	var previous_point: Vector2 = route[maxi(0, route_index - 1)]
-	var next_point: Vector2 = route[mini(route_index + 1, route.size() - 1)]
+	var previous_point := route[maxi(0, route_index - 1)]
+	var next_point := route[mini(route_index + 1, route.size() - 1)]
 	if route_index == 0:
 		previous_point = route[route.size() - 2]
 	var direction := (next_point - previous_point).normalized()
 	var yaw := atan2(direction.x, direction.y)
-
 	var station_root := Node3D.new()
 	station_root.name = "Station_" + station_name.replace(" ", "_").replace("-", "_")
 	station_root.position = Vector3(station_position.x, 0.0, station_position.y)
 	station_root.rotation.y = yaw
 	parent.add_child(station_root)
-
-	# Train floor bottom = rail deck + 0.94 m. The passenger platforms meet
-	# that height while the track itself remains on the low ground alignment.
 	var platform_top_y := rail_height + 0.52
 	station_root.set_meta("station_name", station_name)
 	station_root.set_meta("platform_top_y", platform_top_y)
+	station_root.set_meta("station_axis", direction)
 
-	for side in [-1.0, 1.0]:
+	# Two parallel rail alignments, each with its own platform island.
+	for track_side in [-1.0, 1.0]:
+		var track_center := track_side * 5.0
+		for rail_x in [-0.72, 0.72]:
+			var rail_visual := MeshInstance3D.new()
+			var rail_mesh := BoxMesh.new()
+			rail_mesh.size = Vector3(0.12, 0.18, 165.0)
+			rail_visual.name = "Station_Running_Rail"
+			rail_visual.mesh = rail_mesh
+			rail_visual.position = Vector3(track_center + rail_x, rail_height + 0.02, 0.0)
+			rail_visual.material_override = _make_material(Color(0.39, 0.42, 0.44), 0.33, 0.72)
+			station_root.add_child(rail_visual)
+		var sleeper_mesh := BoxMesh.new()
+		sleeper_mesh.size = Vector3(4.5, 0.12, 0.55)
+		for sleeper_index in range(31):
+			var sleeper := MeshInstance3D.new()
+			sleeper.name = "Station_Track_Sleeper"
+			sleeper.mesh = sleeper_mesh
+			sleeper.position = Vector3(track_center, rail_height - 0.08, -82.0 + float(sleeper_index) * 5.45)
+			sleeper.material_override = _make_material(Color(0.16, 0.17, 0.17), 0.95, 0.0)
+			station_root.add_child(sleeper)
+		var platform_center := track_side * 12.0
 		var platform_body := StaticBody3D.new()
-		platform_body.name = "Passenger_Platform_%s" % ("East" if side > 0.0 else "West")
-		platform_body.position = Vector3(side * 7.0, platform_top_y - 0.25, 0.0)
+		platform_body.name = "Passenger_Platform_%s" % ("East" if track_side > 0.0 else "West")
+		platform_body.position = Vector3(platform_center, platform_top_y - 0.25, 0.0)
 		platform_body.collision_layer = 1
 		platform_body.collision_mask = 1
 		station_root.add_child(platform_body)
 		var platform_shape := BoxShape3D.new()
-		platform_shape.size = Vector3(12.0, 0.5, 145.0)
+		platform_shape.size = Vector3(11.0, 0.5, 165.0)
 		var platform_collision := CollisionShape3D.new()
 		platform_collision.shape = platform_shape
 		platform_body.add_child(platform_collision)
+		var platform_visual := MeshInstance3D.new()
 		var platform_mesh := BoxMesh.new()
 		platform_mesh.size = platform_shape.size
-		var platform_visual := MeshInstance3D.new()
 		platform_visual.name = "Concrete_Platform"
 		platform_visual.mesh = platform_mesh
 		platform_visual.material_override = _make_material(Color(0.49, 0.49, 0.45), 0.94, 0.0)
 		platform_body.add_child(platform_visual)
-
-		# Yellow tactile/safety strip runs along the railway-facing platform edge.
 		var safety_strip := MeshInstance3D.new()
 		var strip_mesh := BoxMesh.new()
-		strip_mesh.size = Vector3(0.34, 0.045, 140.0)
+		strip_mesh.size = Vector3(0.34, 0.045, 160.0)
 		safety_strip.mesh = strip_mesh
-		safety_strip.position = Vector3(side * 1.55, platform_top_y + 0.035, 0.0)
+		safety_strip.position = Vector3(-track_side * 5.0, 0.285, 0.0)
 		safety_strip.material_override = _make_material(Color(0.92, 0.69, 0.13), 0.88, 0.0)
-		station_root.add_child(safety_strip)
-
+		platform_body.add_child(safety_strip)
 		var canopy := MeshInstance3D.new()
 		var canopy_mesh := BoxMesh.new()
-		canopy_mesh.size = Vector3(13.0, 0.28, 112.0)
+		canopy_mesh.size = Vector3(12.0, 0.28, 130.0)
 		canopy.mesh = canopy_mesh
-		canopy.position = Vector3(side * 8.0, platform_top_y + 5.8, 0.0)
+		canopy.position = Vector3(platform_center, platform_top_y + 5.8, 0.0)
 		canopy.material_override = _make_material(Color(0.13, 0.22, 0.27), 0.72, 0.18)
 		station_root.add_child(canopy)
-
-		for z_offset in [-48.0, -24.0, 0.0, 24.0, 48.0]:
+		for post_offset in [-54.0, -27.0, 0.0, 27.0, 54.0]:
 			var post := MeshInstance3D.new()
 			var post_mesh := BoxMesh.new()
 			post_mesh.size = Vector3(0.22, 5.5, 0.22)
 			post.mesh = post_mesh
-			post.position = Vector3(side * 8.0, platform_top_y + 2.75, z_offset)
+			post.position = Vector3(platform_center, platform_top_y + 2.75, post_offset)
 			post.material_override = _make_material(Color(0.38, 0.41, 0.41), 0.78, 0.0)
 			station_root.add_child(post)
-
-		# Safe ramp connects the raised passenger platform to the ground-level
-		# concourse and street side. It is deliberately away from the rails.
-		var ramp := StaticBody3D.new()
-		ramp.name = "Station_Access_Ramp"
-		ramp.position = Vector3(side * 20.5, platform_top_y * 0.5, 54.0)
-		ramp.rotation.z = -side * atan2(platform_top_y, 16.0)
-		station_root.add_child(ramp)
-		var ramp_shape := BoxShape3D.new()
-		ramp_shape.size = Vector3(16.0, 0.30, 12.0)
-		var ramp_collision := CollisionShape3D.new()
-		ramp_collision.shape = ramp_shape
-		ramp.add_child(ramp_collision)
-		var ramp_mesh := BoxMesh.new()
-		ramp_mesh.size = ramp_shape.size
-		var ramp_visual := MeshInstance3D.new()
-		ramp_visual.name = "Station_Ramp_Surface"
-		ramp_visual.mesh = ramp_mesh
-		ramp_visual.material_override = _make_material(Color(0.62, 0.61, 0.56), 0.92, 0.0)
-		ramp.add_child(ramp_visual)
-
-		for rail_side in [-1.0, 1.0]:
-			var handrail := MeshInstance3D.new()
-			var handrail_mesh := BoxMesh.new()
-			handrail_mesh.size = Vector3(16.0, 0.12, 0.12)
-			handrail.mesh = handrail_mesh
-			handrail.position = Vector3(side * 20.5, platform_top_y * 0.78 + 0.95, 54.0 + rail_side * 5.8)
-			handrail.rotation.z = -side * atan2(platform_top_y, 16.0)
-			handrail.material_override = _make_material(Color(0.22, 0.25, 0.26), 0.72, 0.15)
-			station_root.add_child(handrail)
-
-		# Platform passengers have their own nodes and state so they can board
-		# or leave at the next stop instead of standing on the tracks.
 		for passenger_index in range(18):
 			var passenger := Node3D.new()
-			passenger.name = "Waiting_Passenger_%02d_%s" % [passenger_index, ("East" if side > 0.0 else "West")]
+			passenger.name = "Waiting_Passenger_%02d_%s" % [passenger_index, ("East" if track_side > 0.0 else "West")]
 			passenger.add_to_group("station_waiting_passengers")
 			passenger.set_meta("station_name", station_name)
-			passenger.set_meta("platform_side", side)
+			passenger.set_meta("platform_side", track_side)
 			passenger.set_meta("passenger_state", "waiting_on_platform")
-			var px: float = side * _rng.randf_range(3.2, 11.2)
-			var pz := _rng.randf_range(-66.0, 66.0)
-			passenger.position = Vector3(px, platform_top_y + 0.10, pz)
+			passenger.position = Vector3(track_side * _rng.randf_range(9.0, 15.0), platform_top_y + 0.10, _rng.randf_range(-72.0, 72.0))
 			var body := MeshInstance3D.new()
 			var body_mesh := CapsuleMesh.new()
 			body_mesh.radius = 0.25
 			body_mesh.height = 1.05
 			body.mesh = body_mesh
 			body.position.y = 0.43
-			body.material_override = _make_material(_rng_from_station_color(passenger_index + (1 if side > 0.0 else 0)), 0.85, 0.0)
+			body.material_override = _make_material(_rng_from_station_color(passenger_index + (1 if track_side > 0.0 else 0)), 0.85, 0.0)
 			passenger.add_child(body)
 			var head := MeshInstance3D.new()
 			var head_mesh := SphereMesh.new()
@@ -1516,29 +1570,26 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			head.material_override = _make_material(Color(0.48, 0.31, 0.22), 0.9, 0.0)
 			passenger.add_child(head)
 			station_root.add_child(passenger)
-
-		# Open-sided ground-level concourse: no solid box collider, so Danny and
-		# passengers cannot be trapped inside an invisible station wall.
 		var hall := Node3D.new()
 		hall.name = "Large_Station_Concourse"
-		hall.position = Vector3(side * 36.0, 0.0, 54.0)
+		hall.position = Vector3(track_side * 44.0, 0.0, 0.0)
 		station_root.add_child(hall)
-		var hall_floor := MeshInstance3D.new()
-		var hall_floor_mesh := BoxMesh.new()
-		hall_floor_mesh.size = Vector3(28.0, 0.22, 36.0)
-		hall_floor.mesh = hall_floor_mesh
-		hall_floor.position.y = 0.11
-		hall_floor.material_override = _make_material(Color(0.55, 0.54, 0.49), 0.96, 0.0)
-		hall.add_child(hall_floor)
-		var hall_roof := MeshInstance3D.new()
-		var hall_roof_mesh := BoxMesh.new()
-		hall_roof_mesh.size = Vector3(30.0, 0.55, 38.0)
-		hall_roof.mesh = hall_roof_mesh
-		hall_roof.position.y = 6.8
-		hall_roof.material_override = _make_material(Color(0.13, 0.21, 0.25), 0.72, 0.12)
-		hall.add_child(hall_roof)
-		for x_side in [-13.0, 13.0]:
-			for z_side in [-16.0, 16.0]:
+		var floor := MeshInstance3D.new()
+		var floor_mesh := BoxMesh.new()
+		floor_mesh.size = Vector3(40.0, 0.22, 62.0)
+		floor.mesh = floor_mesh
+		floor.position.y = 0.11
+		floor.material_override = _make_material(Color(0.55, 0.54, 0.49), 0.96, 0.0)
+		hall.add_child(floor)
+		var roof := MeshInstance3D.new()
+		var roof_mesh := BoxMesh.new()
+		roof_mesh.size = Vector3(42.0, 0.55, 64.0)
+		roof.mesh = roof_mesh
+		roof.position.y = 6.8
+		roof.material_override = _make_material(Color(0.13, 0.21, 0.25), 0.72, 0.12)
+		hall.add_child(roof)
+		for x_side in [-19.0, 19.0]:
+			for z_side in [-26.0, 26.0]:
 				var column := MeshInstance3D.new()
 				var column_mesh := BoxMesh.new()
 				column_mesh.size = Vector3(0.65, 6.5, 0.65)
@@ -1546,53 +1597,48 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 				column.position = Vector3(x_side, 3.25, z_side)
 				column.material_override = _make_material(Color(0.77, 0.75, 0.68), 0.88, 0.0)
 				hall.add_child(column)
-
-		# Three small local shops/ticket counters inside each station concourse.
 		var shop_names: Array[String] = ["TEA & SNACKS", "TICKETS", "LOCAL MARKET"]
 		for shop_index in range(shop_names.size()):
-			var shop_z := -10.0 + float(shop_index) * 10.0
 			var shop := Node3D.new()
 			shop.name = "Station_Shop_%02d" % shop_index
-			shop.position = Vector3(0.0, 0.0, shop_z)
+			shop.position = Vector3(0.0, 0.0, -18.0 + float(shop_index) * 18.0)
 			hall.add_child(shop)
 			var shop_body := MeshInstance3D.new()
-			var shop_body_mesh := BoxMesh.new()
-			shop_body_mesh.size = Vector3(5.2, 2.8, 3.8)
-			shop_body.mesh = shop_body_mesh
+			var shop_mesh := BoxMesh.new()
+			shop_mesh.size = Vector3(7.0, 2.8, 5.0)
+			shop_body.mesh = shop_mesh
 			shop_body.position.y = 1.4
 			shop_body.material_override = _make_material(Color(0.69, 0.61, 0.45), 0.9, 0.0)
 			shop.add_child(shop_body)
-			var shop_awning := MeshInstance3D.new()
+			var awning := MeshInstance3D.new()
 			var awning_mesh := BoxMesh.new()
-			awning_mesh.size = Vector3(5.6, 0.22, 4.1)
-			shop_awning.mesh = awning_mesh
-			shop_awning.position = Vector3(0.0, 2.75, 0.0)
-			shop_awning.material_override = _make_material(Color(0.76, 0.23, 0.12), 0.84, 0.0)
-			shop.add_child(shop_awning)
-			var shop_sign := Label3D.new()
-			shop_sign.text = shop_names[shop_index]
-			shop_sign.font_size = 28
-			shop_sign.pixel_size = 0.024
-			shop_sign.position = Vector3(0.0, 3.35, 1.95)
-			shop_sign.modulate = Color(1.0, 0.9, 0.64)
-			shop.add_child(shop_sign)
-
+			awning_mesh.size = Vector3(7.4, 0.22, 5.3)
+			awning.mesh = awning_mesh
+			awning.position = Vector3(0.0, 2.75, 0.0)
+			awning.material_override = _make_material(Color(0.76, 0.23, 0.12), 0.84, 0.0)
+			shop.add_child(awning)
+			var sign := Label3D.new()
+			sign.text = shop_names[shop_index]
+			sign.font_size = 28
+			sign.pixel_size = 0.024
+			sign.position = Vector3(0.0, 3.35, 2.5)
+			sign.modulate = Color(1.0, 0.9, 0.64)
+			shop.add_child(sign)
 		var station_sign := Label3D.new()
 		station_sign.name = "Station_Name_Sign"
 		station_sign.text = station_name.to_upper()
 		station_sign.font_size = 64
 		station_sign.pixel_size = 0.018
-		station_sign.position = Vector3(side * 8.0, platform_top_y + 7.2, 42.0)
+		station_sign.position = Vector3(platform_center, platform_top_y + 7.2, 62.0)
 		station_sign.modulate = Color(1.0, 0.84, 0.37)
 		station_root.add_child(station_sign)
-
-		var entrance_sign := Label3D.new()
-		entrance_sign.text = station_name.to_upper() + " STATION"
-		entrance_sign.font_size = 36
-		entrance_sign.pixel_size = 0.022
-		entrance_sign.position = Vector3(side * 36.0, 5.4, 36.0)
-		entrance_sign.modulate = Color(0.95, 0.84, 0.44)
-		station_root.add_child(entrance_sign)
+	var main_sign := Label3D.new()
+	main_sign.text = station_name.to_upper() + " LOCAL STATION"
+	main_sign.font_size = 76
+	main_sign.pixel_size = 0.018
+	main_sign.position = Vector3(0.0, platform_top_y + 9.0, -94.0)
+	main_sign.modulate = Color(1.0, 0.84, 0.37)
+	station_root.add_child(main_sign)
 
 
 func _rng_from_station_color(index: int) -> Color:
