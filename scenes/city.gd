@@ -64,13 +64,13 @@ func build_world() -> void:
 	_create_district_roads()
 	_create_district_grid_connectors()
 	_create_interdistrict_roads_and_bridges()
+	_create_transit_network()
 	_create_district_buildings()
 	_create_urban_fill_blocks()
 	_create_additional_small_structures()
 	_create_forest_reserve()
 	_create_airport()
 	_create_port_and_dockyard()
-	_create_transit_network()
 	_create_civic_landmarks_and_special_districts()
 	_create_beaches_and_coastal_details()
 
@@ -172,6 +172,8 @@ func _create_urban_fill_zone(parent: Node3D, zone: Dictionary) -> int:
 			var x := center.x - dimensions.x * 0.5 + (float(column) + 0.5) * spacing
 			var z := center.y - dimensions.y * 0.5 + (float(row) + 0.5) * spacing
 			if _near_major_road(x, z, 12.0):
+				continue
+			if _near_railway_corridor(x, z, 42.0):
 				continue
 			if _is_reserved_civic_lot(x, z):
 				continue
@@ -733,6 +735,8 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 					var z := block_start_z + setback + float(row) * lot_step_z
 					if _near_local_road(x, z, center, size, road_spacing, road_width):
 						continue
+					if _near_railway_corridor(x, z, 42.0):
+						continue
 					if _is_reserved_civic_lot(x, z):
 						continue
 					# Preserve a slim service verge beside expressways while
@@ -741,7 +745,9 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 						continue
 					if str(spec["name"]) == "Central Mumbai" and Vector2(x, z).length() < 65.0:
 						continue
-					candidates.append(Vector2(x, z))
+					if _near_railway_corridor(x, z, 42.0):
+				continue
+			candidates.append(Vector2(x, z))
 	_shuffle_vector2_array(candidates)
 
 	var body_transforms: Array[Transform3D] = []
@@ -930,6 +936,28 @@ func _near_major_road(x: float, z: float, clearance: float) -> bool:
 			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
 				return true
 	return false
+
+
+func _near_railway_corridor(x: float, z: float, clearance: float) -> bool:
+	var sample := Vector2(x, z)
+	for route_data in get_world_rail_routes():
+		var points: PackedVector2Array = route_data["points"]
+		for segment_index in range(points.size() - 1):
+			var nearest := Geometry2D.get_closest_point_to_segment(sample, points[segment_index], points[segment_index + 1])
+			if sample.distance_to(nearest) < clearance:
+				return true
+	return false
+
+
+func _near_any_district_road(point: Vector2, clearance: float) -> bool:
+	for spec in _district_specs():
+		var center: Vector2 = spec["center"]
+		var dimensions: Vector2 = spec["size"]
+		if absf(point.x - center.x) > dimensions.x * 0.5 or absf(point.y - center.y) > dimensions.y * 0.5:
+			continue
+		if _near_local_road(point.x, point.y, center, dimensions, float(spec["road_spacing"]), maxf(float(spec["road_width"]), clearance)):
+			return true
+	return _near_major_road(point.x, point.y, clearance)
 
 
 func _make_rooftop_tank_mesh() -> Mesh:
@@ -1160,30 +1188,181 @@ func _create_beaches_and_coastal_details() -> void:
 
 
 # -----------------------------------------------------------------------------
-# RAILWAY AND METRO VISUAL NETWORK
+# MUMBAI LOCAL RAILWAY: ONE SHARED SOURCE FOR TRACKS, TRAINS AND BOTH GPS MAPS
+# Elevated viaduct keeps the train physically separated from street traffic.
 # -----------------------------------------------------------------------------
+
+func get_world_rail_routes() -> Array[Dictionary]:
+	var route := PackedVector2Array([
+		Vector2(-3900, -3650), # North Mumbai
+		Vector2(-5200, -2700), # Borivali
+		Vector2(-4550, -1550), # West Mumbai
+		Vector2(-3300, -1350), # Andheri-Bandra
+		Vector2(-2000, -3000), # Film City
+		Vector2(1750, -2600),  # Airport
+		Vector2(2600, -3600),  # Thane Extension
+		Vector2(4700, -3300),  # Eastern Expressway
+		Vector2(4500, -2100),  # Navi Mumbai
+		Vector2(4950, 1700),   # Chembur-Harbour
+		Vector2(3700, 100),    # East Mumbai
+		Vector2(-250, 360),    # Central Mumbai
+		Vector2(-1800, -500),  # Dharavi
+		Vector2(-2300, 700),   # Mahim-Sion
+		Vector2(250, 1900),    # Worli-Lower Parel
+		Vector2(1050, 3150),   # South Mumbai
+		Vector2(-200, 4400),   # Colaba-Coastal
+		Vector2(-3900, -3650)  # close the circular line
+	])
+	var result: Array[Dictionary] = []
+	result.append({"name": "Mumbai Local", "points": route, "height": 8.0})
+	return result
+
+
+func get_world_rail_stations() -> Array[Dictionary]:
+	return [
+		{"name": "North Mumbai", "route_index": 0, "position": Vector2(-3900, -3650)},
+		{"name": "Borivali", "route_index": 1, "position": Vector2(-5200, -2700)},
+		{"name": "West Mumbai", "route_index": 2, "position": Vector2(-4550, -1550)},
+		{"name": "Andheri-Bandra", "route_index": 3, "position": Vector2(-3300, -1350)},
+		{"name": "Film City", "route_index": 4, "position": Vector2(-2000, -3000)},
+		{"name": "Airport Terminal", "route_index": 5, "position": Vector2(1750, -2600)},
+		{"name": "Thane Extension", "route_index": 6, "position": Vector2(2600, -3600)},
+		{"name": "Eastern Expressway", "route_index": 7, "position": Vector2(4700, -3300)},
+		{"name": "Navi Mumbai", "route_index": 8, "position": Vector2(4500, -2100)},
+		{"name": "Chembur Harbour", "route_index": 9, "position": Vector2(4950, 1700)},
+		{"name": "East Mumbai", "route_index": 10, "position": Vector2(3700, 100)},
+		{"name": "Central Mumbai", "route_index": 11, "position": Vector2(-250, 360)},
+		{"name": "Dharavi", "route_index": 12, "position": Vector2(-1800, -500)},
+		{"name": "Mahim-Sion", "route_index": 13, "position": Vector2(-2300, 700)},
+		{"name": "Worli-Lower Parel", "route_index": 14, "position": Vector2(250, 1900)},
+		{"name": "South Mumbai", "route_index": 15, "position": Vector2(1050, 3150)},
+		{"name": "Colaba-Coastal", "route_index": 16, "position": Vector2(-200, 4400)}
+	]
+
 
 func _create_transit_network() -> void:
 	var rail_root := Node3D.new()
-	rail_root.name = "Mumbai_Railway_And_Metro_Network"
+	rail_root.name = "Mumbai_Local_Railway_Viaduct"
 	_world_root.add_child(rail_root)
-	var railway_path := PackedVector2Array([
-		Vector2(-5550, -3000), Vector2(-4650, -1850), Vector2(-3500, -1000),
-		Vector2(-2200, -450), Vector2(-900, 250), Vector2(250, 950),
-		Vector2(1050, 1900), Vector2(1150, 2850), Vector2(2500, 2200),
-		Vector2(3650, 900), Vector2(4550, -500), Vector2(4750, -2050)
-	])
-	_add_rail_path(rail_root, "Western_Eastern_Railway", railway_path, 0.18, Color(0.25, 0.27, 0.29), true)
-	var metro_path := PackedVector2Array([
-		Vector2(-4000, -3500), Vector2(-3000, -2450), Vector2(-1800, -1600),
-		Vector2(-350, -850), Vector2(1100, -200), Vector2(2600, -450),
-		Vector2(3850, -1500), Vector2(4850, -2300)
-	])
-	_add_rail_path(rail_root, "Elevated_Metro_Line", metro_path, 5.8, Color(0.34, 0.37, 0.40), false)
-	_add_special_solid(rail_root, "Andheri_Railway_Station", Vector3(-4100, 0.0, -1550), Vector3(95, 12, 42), Color(0.72, 0.68, 0.57))
-	_add_special_solid(rail_root, "Central_Interchange_Station", Vector3(-250, 0.0, 600), Vector3(110, 15, 48), Color(0.72, 0.70, 0.62))
-	_add_special_solid(rail_root, "South_Terminus_Station", Vector3(900, 0.0, 2850), Vector3(105, 18, 50), Color(0.68, 0.62, 0.51))
-	_add_special_solid(rail_root, "Navi_Mumbai_Metro_Station", Vector3(4700, 0.0, -2150), Vector3(100, 13, 42), Color(0.66, 0.73, 0.75))
+	var routes := get_world_rail_routes()
+	var stations := get_world_rail_stations()
+	var route_data: Dictionary = routes[0]
+	var points: PackedVector2Array = route_data["points"]
+	var rail_height := float(route_data["height"])
+	_add_rail_path(rail_root, "Mumbai_Local_Main_Line", points, rail_height, Color(0.34, 0.38, 0.42), true)
+
+	# Batches of piers keep long elevated spans readable without creating
+	# hundreds of separate draw calls. Piers are kept off road junctions.
+	var pier_transforms: Array[Transform3D] = []
+	var pier_colors: Array[Color] = []
+	var total_length := _rail_route_length(points)
+	var support_distance := 55.0
+	while support_distance < total_length - 35.0:
+		var sample := _sample_rail_route(points, support_distance)
+		var point: Vector2 = sample["position"]
+		if not _near_any_district_road(point, 18.0) and not _point_in_airport_or_port(point):
+			pier_transforms.append(_scaled_transform(Vector3(point.x, rail_height * 0.5, point.y), Vector3(1.35, rail_height, 1.35)))
+			pier_colors.append(Color(0.43, 0.46, 0.47))
+		support_distance += 110.0
+	var pier_mesh := BoxMesh.new()
+	pier_mesh.size = Vector3.ONE
+	_add_colored_multimesh(rail_root, "Elevated_Railway_Support_Piers", pier_transforms, pier_colors, Vector2.ZERO, Vector2(WORLD_WIDTH, WORLD_DEPTH), rail_height + 2.0, pier_mesh)
+
+	for station in stations:
+		_create_railway_station(rail_root, station, rail_height, points)
+	print("Mumbai Local railway: %d named stations, elevated city loop, and road crossings separated by viaduct." % stations.size())
+
+
+func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: float, route: PackedVector2Array) -> void:
+	var station_name := str(station["name"])
+	var route_index := int(station["route_index"])
+	var station_position: Vector2 = station["position"]
+	var previous_point: Vector2 = route[maxi(0, route_index - 1)]
+	var next_point: Vector2 = route[mini(route_index + 1, route.size() - 1)]
+	if route_index == 0:
+		previous_point = route[route.size() - 2]
+	var direction := (next_point - previous_point).normalized()
+	var yaw := atan2(direction.x, direction.y)
+
+	var station_root := Node3D.new()
+	station_root.name = "Station_" + station_name.replace(" ", "_").replace("-", "_")
+	station_root.position = Vector3(station_position.x, 0.0, station_position.y)
+	station_root.rotation.y = yaw
+	parent.add_child(station_root)
+
+	for side in [-1.0, 1.0]:
+		var platform_body := StaticBody3D.new()
+		platform_body.name = "Passenger_Platform"
+		platform_body.position = Vector3(side * 7.0, rail_height - 0.25, 0.0)
+		platform_body.collision_layer = 1
+		platform_body.collision_mask = 1
+		station_root.add_child(platform_body)
+		var platform_shape := BoxShape3D.new()
+		platform_shape.size = Vector3(6.0, 0.5, 62.0)
+		var platform_collision := CollisionShape3D.new()
+		platform_collision.shape = platform_shape
+		platform_body.add_child(platform_collision)
+		var platform_mesh := BoxMesh.new()
+		platform_mesh.size = platform_shape.size
+		var platform_visual := MeshInstance3D.new()
+		platform_visual.name = "Concrete_Platform"
+		platform_visual.mesh = platform_mesh
+		platform_visual.material_override = _make_material(Color(0.49, 0.49, 0.45), 0.94, 0.0)
+		platform_body.add_child(platform_visual)
+
+		var canopy := MeshInstance3D.new()
+		var canopy_mesh := BoxMesh.new()
+		canopy_mesh.size = Vector3(6.5, 0.22, 48.0)
+		canopy.mesh = canopy_mesh
+		canopy.position = Vector3(side * 7.0, rail_height + 3.2, 0.0)
+		canopy.material_override = _make_material(Color(0.13, 0.22, 0.27), 0.72, 0.18)
+		station_root.add_child(canopy)
+
+		for z_offset in [-21.0, 0.0, 21.0]:
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.22, 3.0, 0.22)
+			post.mesh = post_mesh
+			post.position = Vector3(side * 7.0, rail_height + 1.55, z_offset)
+			post.material_override = _make_material(Color(0.38, 0.41, 0.41), 0.78, 0.0)
+			station_root.add_child(post)
+
+		# A sloped access ramp connects street level to each elevated platform.
+		var ramp_body := StaticBody3D.new()
+		ramp_body.name = "Street_Access_Ramp"
+		ramp_body.position = Vector3(side * 7.0, rail_height * 0.5, 38.0)
+		ramp_body.rotation.x = 0.36
+		ramp_body.collision_layer = 1
+		ramp_body.collision_mask = 1
+		station_root.add_child(ramp_body)
+		var ramp_shape := BoxShape3D.new()
+		ramp_shape.size = Vector3(3.2, 0.42, 22.0)
+		var ramp_collision := CollisionShape3D.new()
+		ramp_collision.shape = ramp_shape
+		ramp_body.add_child(ramp_collision)
+		var ramp_mesh := BoxMesh.new()
+		ramp_mesh.size = ramp_shape.size
+		var ramp_visual := MeshInstance3D.new()
+		ramp_visual.mesh = ramp_mesh
+		ramp_visual.material_override = _make_material(Color(0.48, 0.48, 0.44), 0.95, 0.0)
+		ramp_body.add_child(ramp_visual)
+
+		var sign_post := MeshInstance3D.new()
+		var sign_post_mesh := BoxMesh.new()
+		sign_post_mesh.size = Vector3(0.18, 4.0, 0.18)
+		sign_post.mesh = sign_post_mesh
+		sign_post.position = Vector3(side * 7.0, rail_height + 5.1, 23.0)
+		sign_post.material_override = _make_material(Color(0.20, 0.22, 0.22), 0.88, 0.0)
+		station_root.add_child(sign_post)
+
+		var station_sign := Label3D.new()
+		station_sign.name = "Station_Name_Sign"
+		station_sign.text = station_name.to_upper()
+		station_sign.font_size = 42
+		station_sign.pixel_size = 0.012
+		station_sign.position = Vector3(side * 7.0, rail_height + 7.2, 23.0)
+		station_sign.modulate = Color(1.0, 0.84, 0.37)
+		station_root.add_child(station_sign)
 
 
 func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, rail_height: float, rail_color: Color, add_sleepers: bool) -> void:
@@ -1195,17 +1374,20 @@ func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Arra
 		var length := delta.length()
 		if length < 2.0:
 			continue
+		# Continuous viaduct deck supports the full train and bridges over every
+		# road crossing. Tracks sit on sleepers above this collidable deck.
+		_add_road_segment(parent, start, finish, 4.2, rail_height - 0.42, rail_name + "_Viaduct_Deck", Color(0.16, 0.18, 0.20), false, false)
 		var perpendicular := Vector2(-delta.y, delta.x).normalized() * 1.15
 		_add_road_segment(parent, start + perpendicular, finish + perpendicular, 0.30, rail_height, rail_name + "_Rail_Left", rail_color, false, false)
 		_add_road_segment(parent, start - perpendicular, finish - perpendicular, 0.30, rail_height, rail_name + "_Rail_Right", rail_color, false, false)
 		if add_sleepers:
-			var sleeper_count := int(length / 24.0)
+			var sleeper_count := int(length / 28.0)
 			var yaw := atan2(delta.x, delta.y)
 			for sleeper_index in range(sleeper_count):
 				var t := (float(sleeper_index) + 0.5) / maxf(1.0, float(sleeper_count))
 				var point := start.lerp(finish, t)
 				var sleeper_mesh := BoxMesh.new()
-				sleeper_mesh.size = Vector3(3.2, 0.12, 0.42)
+				sleeper_mesh.size = Vector3(3.3, 0.14, 0.48)
 				var sleeper := MeshInstance3D.new()
 				sleeper.name = rail_name + "_Sleeper"
 				sleeper.mesh = sleeper_mesh
@@ -1213,6 +1395,28 @@ func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Arra
 				sleeper.rotation.y = yaw
 				sleeper.material_override = rail_material
 				parent.add_child(sleeper)
+
+
+func _rail_route_length(points: PackedVector2Array) -> float:
+	var total := 0.0
+	for index in range(points.size() - 1):
+		total += points[index].distance_to(points[index + 1])
+	return total
+
+
+func _sample_rail_route(points: PackedVector2Array, distance: float) -> Dictionary:
+	var total := _rail_route_length(points)
+	var remaining := fposmod(distance, maxf(total, 0.001))
+	for index in range(points.size() - 1):
+		var start := points[index]
+		var finish := points[index + 1]
+		var segment_length := start.distance_to(finish)
+		if remaining <= segment_length or index == points.size() - 2:
+			var direction := (finish - start).normalized()
+			var t := clampf(remaining / maxf(segment_length, 0.001), 0.0, 1.0)
+			return {"position": start.lerp(finish, t), "direction": direction}
+		remaining -= segment_length
+	return {"position": points[0], "direction": Vector2(0.0, 1.0)}
 
 
 # -----------------------------------------------------------------------------
