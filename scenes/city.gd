@@ -489,7 +489,8 @@ func _is_reserved_civic_lot(x: float, z: float) -> bool:
 		{"center": Vector2(345.0, 2470.0), "half": Vector2(62.0, 72.0)},
 		{"center": Vector2(4450.0, 100.0), "half": Vector2(104.0, 78.0)},
 		{"center": Vector2(4885.0, -1935.0), "half": Vector2(66.0, 76.0)},
-		{"center": Vector2(3110.0, -3185.0), "half": Vector2(62.0, 72.0)}
+		{"center": Vector2(3110.0, -3185.0), "half": Vector2(62.0, 72.0)},
+		{"center": Vector2(0.0, 0.0), "half": Vector2(180.0, 180.0)}
 	]
 	for area in reserved_areas:
 		var area_center: Vector2 = area["center"]
@@ -1242,13 +1243,13 @@ func get_world_rail_stations() -> Array[Dictionary]:
 
 func _create_transit_network() -> void:
 	var rail_root := Node3D.new()
-	rail_root.name = "Mumbai_Local_Railway_Viaduct"
+	rail_root.name = "Mumbai_Local_Railway"
 	_world_root.add_child(rail_root)
 	var routes := get_world_rail_routes()
 	var stations := get_world_rail_stations()
 	var route_data: Dictionary = routes[0]
 	var points: PackedVector2Array = route_data["points"]
-	var rail_height := float(route_data["height"])
+	var rail_height := 0.85
 	_add_rail_path(rail_root, "Mumbai_Local_Main_Line", points, rail_height, Color(0.34, 0.38, 0.42), true)
 
 	# Batches of piers keep long elevated spans readable without creating
@@ -1260,7 +1261,7 @@ func _create_transit_network() -> void:
 	while support_distance < total_length - 35.0:
 		var sample := _sample_rail_route(points, support_distance)
 		var point: Vector2 = sample["position"]
-		if not _near_any_district_road(point, 18.0) and not _point_in_airport_or_port(point):
+		if false and not _near_any_district_road(point, 18.0) and not _point_in_airport_or_port(point):
 			pier_transforms.append(_scaled_transform(Vector3(point.x, rail_height * 0.5, point.y), Vector3(1.35, rail_height, 1.35)))
 			pier_colors.append(Color(0.43, 0.46, 0.47))
 		support_distance += 110.0
@@ -1293,12 +1294,12 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	for side in [-1.0, 1.0]:
 		var platform_body := StaticBody3D.new()
 		platform_body.name = "Passenger_Platform"
-		platform_body.position = Vector3(side * 7.0, rail_height - 0.25, 0.0)
+		platform_body.position = Vector3(side * 7.0, 0.15, 0.0)
 		platform_body.collision_layer = 1
 		platform_body.collision_mask = 1
 		station_root.add_child(platform_body)
 		var platform_shape := BoxShape3D.new()
-		platform_shape.size = Vector3(6.0, 0.5, 62.0)
+		platform_shape.size = Vector3(12.0, 0.5, 110.0)
 		var platform_collision := CollisionShape3D.new()
 		platform_collision.shape = platform_shape
 		platform_body.add_child(platform_collision)
@@ -1312,9 +1313,9 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 
 		var canopy := MeshInstance3D.new()
 		var canopy_mesh := BoxMesh.new()
-		canopy_mesh.size = Vector3(6.5, 0.22, 48.0)
+		canopy_mesh.size = Vector3(13.0, 0.28, 92.0)
 		canopy.mesh = canopy_mesh
-		canopy.position = Vector3(side * 7.0, rail_height + 3.2, 0.0)
+		canopy.position = Vector3(side * 9.0, 5.8, 0.0)
 		canopy.material_override = _make_material(Color(0.13, 0.22, 0.27), 0.72, 0.18)
 		station_root.add_child(canopy)
 
@@ -1323,46 +1324,69 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			var post_mesh := BoxMesh.new()
 			post_mesh.size = Vector3(0.22, 3.0, 0.22)
 			post.mesh = post_mesh
-			post.position = Vector3(side * 7.0, rail_height + 1.55, z_offset)
+			post.position = Vector3(side * 9.0, 3.0, z_offset)
 			post.material_override = _make_material(Color(0.38, 0.41, 0.41), 0.78, 0.0)
 			station_root.add_child(post)
 
-		# A sloped access ramp connects street level to each elevated platform.
-		var ramp_body := StaticBody3D.new()
-		ramp_body.name = "Street_Access_Ramp"
-		ramp_body.position = Vector3(side * 7.0, rail_height * 0.5, 38.0)
-		ramp_body.rotation.x = 0.36
-		ramp_body.collision_layer = 1
-		ramp_body.collision_mask = 1
-		station_root.add_child(ramp_body)
-		var ramp_shape := BoxShape3D.new()
-		ramp_shape.size = Vector3(3.2, 0.42, 22.0)
-		var ramp_collision := CollisionShape3D.new()
-		ramp_collision.shape = ramp_shape
-		ramp_body.add_child(ramp_collision)
-		var ramp_mesh := BoxMesh.new()
-		ramp_mesh.size = ramp_shape.size
-		var ramp_visual := MeshInstance3D.new()
-		ramp_visual.mesh = ramp_mesh
-		ramp_visual.material_override = _make_material(Color(0.48, 0.48, 0.44), 0.95, 0.0)
-		ramp_body.add_child(ramp_visual)
+
+		# Broad ground-level concourse access, not an elevated platform ramp.
+		var entrance := MeshInstance3D.new()
+		var entrance_mesh := BoxMesh.new()
+		entrance_mesh.size = Vector3(14.0, 0.35, 18.0)
+		entrance.mesh = entrance_mesh
+		entrance.position = Vector3(side * 15.0, 0.18, 54.0)
+		entrance.material_override = _make_material(Color(0.46, 0.46, 0.42), 0.95, 0.0)
+		station_root.add_child(entrance)
+
+		# Busy platform crowd: simple low-cost silhouettes in varied clothing.
+		for passenger_index in range(18):
+			var passenger := Node3D.new()
+			passenger.name = "Waiting_Passenger_%02d" % passenger_index
+			var px := side * _rng.randf_range(5.0, 13.0)
+			var pz := _rng.randf_range(-42.0, 42.0)
+			passenger.position = Vector3(px, 0.55, pz)
+			var body := MeshInstance3D.new()
+			var body_mesh := CapsuleMesh.new()
+			body_mesh.radius = 0.28
+			body_mesh.height = 1.15
+			body.mesh = body_mesh
+			body.material_override = _make_material(_rng_from_station_color(passenger_index), 0.85, 0.0)
+			passenger.add_child(body)
+			var head := MeshInstance3D.new()
+			var head_mesh := SphereMesh.new()
+			head_mesh.radius = 0.19
+			head_mesh.height = 0.38
+			head.position.y = 0.82
+			head.mesh = head_mesh
+			head.material_override = _make_material(Color(0.48, 0.31, 0.22), 0.9, 0.0)
+			passenger.add_child(head)
+			station_root.add_child(passenger)
 
 		var sign_post := MeshInstance3D.new()
 		var sign_post_mesh := BoxMesh.new()
 		sign_post_mesh.size = Vector3(0.18, 4.0, 0.18)
 		sign_post.mesh = sign_post_mesh
-		sign_post.position = Vector3(side * 7.0, rail_height + 5.1, 23.0)
+		sign_post.position = Vector3(side * 9.0, 5.1, 42.0)
 		sign_post.material_override = _make_material(Color(0.20, 0.22, 0.22), 0.88, 0.0)
 		station_root.add_child(sign_post)
 
 		var station_sign := Label3D.new()
 		station_sign.name = "Station_Name_Sign"
 		station_sign.text = station_name.to_upper()
-		station_sign.font_size = 42
-		station_sign.pixel_size = 0.012
-		station_sign.position = Vector3(side * 7.0, rail_height + 7.2, 23.0)
+		station_sign.font_size = 64
+		station_sign.pixel_size = 0.018
+		station_sign.position = Vector3(side * 9.0, 7.2, 42.0)
 		station_sign.modulate = Color(1.0, 0.84, 0.37)
 		station_root.add_child(station_sign)
+
+
+func _rng_from_station_color(index: int) -> Color:
+	var palette: Array[Color] = [
+		Color(0.10, 0.30, 0.62), Color(0.65, 0.18, 0.13),
+		Color(0.12, 0.39, 0.25), Color(0.78, 0.58, 0.16),
+		Color(0.38, 0.22, 0.52), Color(0.70, 0.68, 0.61)
+	]
+	return palette[posmod(index, palette.size())]
 
 
 func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, rail_height: float, rail_color: Color, add_sleepers: bool) -> void:
