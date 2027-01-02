@@ -43,4 +43,5 @@ jobs:
           grep -F "Small-structure placements: 3000 / 3000 target" /tmp/godot-run.log
           grep -F "World design envelope: 12.5 km x 10.0 km = 125.0 km2" /tmp/godot-run.log
           grep -F "Mumbai Local railway geometry: 17 stations, two parallel running lines, matching track gauge and smooth curve." /tmp/godot-run.log
+          grep -F "Mumbai Local route self-intersections: 0" /tmp/godot-run.log
           grep -F "Mumbai Local service online: 17 ground-level stations, two-track alignment" /tmp/godot-run.log
