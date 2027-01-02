@@ -55,7 +55,7 @@ func _start_rail_service() -> void:
 	_spawn_train(11) # First playable service starts at Central Mumbai.
 	_spawn_elapsed = 0.0
 	set_process(true)
-	print("Mumbai Local service online: %d ground-level stations, six-car passenger trains, 7-minute headway, 60-second station stops. Press E at a station to board." % _stations.size())
+	print("Mumbai Local service online: %d ground-level stations, six-car passenger trains, live bridge elevation, 7-minute headway, 60-second station stops. Press E at a station to board." % _stations.size())
 
 
 func _process(delta: float) -> void:
@@ -137,8 +137,22 @@ func _update_train_coaches(state: Dictionary) -> void:
 		var sample := _sample_route(coach_distance)
 		var point: Vector2 = sample["position"]
 		var direction: Vector2 = sample["direction"]
-		coach.global_position = Vector3(point.x, RAIL_HEIGHT, point.y)
-		coach.global_rotation = Vector3(0.0, atan2(direction.x, direction.y), 0.0)
+		var deck_height := 0.43
+		if is_instance_valid(_scene_root) and _scene_root.has_method("get_world_rail_height_at_distance"):
+			deck_height = float(_scene_root.call("get_world_rail_height_at_distance", coach_distance))
+		coach.global_position = Vector3(point.x, deck_height + 0.53, point.y)
+
+		# Align each coach to the same rising/falling bridge profile used by the
+		# physical track. Each carriage samples its own distance along the route.
+		var before_distance := fposmod(coach_distance - 3.0, _total_route_length)
+		var after_distance := fposmod(coach_distance + 3.0, _total_route_length)
+		var before_height := 0.43
+		var after_height := 0.43
+		if is_instance_valid(_scene_root) and _scene_root.has_method("get_world_rail_height_at_distance"):
+			before_height = float(_scene_root.call("get_world_rail_height_at_distance", before_distance))
+			after_height = float(_scene_root.call("get_world_rail_height_at_distance", after_distance))
+		var tangent := Vector3(direction.x, (after_height - before_height) / 6.0, direction.y).normalized()
+		coach.global_basis = Basis.looking_at(tangent, Vector3.UP)
 
 
 func _create_coach(coach_index: int) -> Node3D:
