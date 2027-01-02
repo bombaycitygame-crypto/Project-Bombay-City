@@ -1626,7 +1626,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	# mitered route. Do not redraw straight station-only rails over that route:
 	# duplicated pieces caused visible overlaps at both platform approaches.
 	for track_side in [-1.0, 1.0]:
-		var platform_center: float = track_side * 12.0
+		var platform_center: float = track_side * 13.0
 		var platform_body := StaticBody3D.new()
 		platform_body.name = "Passenger_Platform_%s" % ("East" if track_side > 0.0 else "West")
 		platform_body.position = Vector3(platform_center, platform_top_y - 0.25, 0.0)
@@ -1796,7 +1796,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	island_body.collision_mask = 1
 	station_root.add_child(island_body)
 	var island_shape := BoxShape3D.new()
-	island_shape.size = Vector3(6.5, 0.5, 165.0)
+	island_shape.size = Vector3(5.0, 0.5, 165.0)
 	var island_collision := CollisionShape3D.new()
 	island_collision.shape = island_shape
 	island_body.add_child(island_collision)
@@ -1807,7 +1807,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	island_visual.mesh = island_mesh
 	island_visual.material_override = _make_material(Color(0.49, 0.49, 0.45), 0.94, 0.0)
 	island_body.add_child(island_visual)
-	for edge_x in [-3.05, 3.05]:
+	for edge_x in [-2.30, 2.30]:
 		var island_safety := MeshInstance3D.new()
 		var island_strip := BoxMesh.new()
 		island_strip.size = Vector3(0.20, 0.045, 160.0)
