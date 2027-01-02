@@ -490,7 +490,7 @@ func _is_reserved_civic_lot(x: float, z: float) -> bool:
 		{"center": Vector2(4450.0, 100.0), "half": Vector2(104.0, 78.0)},
 		{"center": Vector2(4885.0, -1935.0), "half": Vector2(66.0, 76.0)},
 		{"center": Vector2(3110.0, -3185.0), "half": Vector2(62.0, 72.0)},
-		{"center": Vector2(0.0, 0.0), "half": Vector2(180.0, 180.0)}
+		{"center": Vector2(0.0, 220.0), "half": Vector2(190.0, 190.0)}
 	]
 	for area in reserved_areas:
 		var area_center: Vector2 = area["center"]
@@ -1361,6 +1361,33 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			head.material_override = _make_material(Color(0.48, 0.31, 0.22), 0.9, 0.0)
 			passenger.add_child(head)
 			station_root.add_child(passenger)
+
+		# Large street-level station concourse beside the ground-level platforms.
+		var hall := StaticBody3D.new()
+		hall.name = "Large_Station_Concourse"
+		hall.position = Vector3(side * 30.0, 0.0, 54.0)
+		station_root.add_child(hall)
+		var hall_shape := BoxShape3D.new()
+		hall_shape.size = Vector3(30.0, 8.0, 38.0)
+		var hall_collision := CollisionShape3D.new()
+		hall_collision.shape = hall_shape
+		hall_collision.position.y = 4.0
+		hall.add_child(hall_collision)
+		var hall_mesh := BoxMesh.new()
+		hall_mesh.size = hall_shape.size
+		var hall_visual := MeshInstance3D.new()
+		hall_visual.name = "Station_Hall_Building"
+		hall_visual.mesh = hall_mesh
+		hall_visual.position.y = 4.0
+		hall_visual.material_override = _make_material(Color(0.73, 0.72, 0.65), 0.88, 0.0)
+		hall.add_child(hall_visual)
+		var hall_roof := MeshInstance3D.new()
+		var hall_roof_mesh := BoxMesh.new()
+		hall_roof_mesh.size = Vector3(32.0, 0.7, 40.0)
+		hall_roof.mesh = hall_roof_mesh
+		hall_roof.position.y = 8.35
+		hall_roof.material_override = _make_material(Color(0.16, 0.22, 0.26), 0.72, 0.0)
+		hall.add_child(hall_roof)
 
 		var sign_post := MeshInstance3D.new()
 		var sign_post_mesh := BoxMesh.new()
