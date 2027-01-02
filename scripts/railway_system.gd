@@ -380,7 +380,7 @@ func _start_alighting_passenger(passenger: Node3D, coach: Node3D, station_root: 
 	passenger.global_position = door_world
 	passenger.set_meta("passenger_state", "alighting")
 	var door_local := station_root.to_local(door_world)
-	var platform_x := 0.0 if side < 0.0 else 12.0
+	var platform_x := 0.0 if side < 0.0 else 13.0
 	var platform_position := Vector3(platform_x, platform_top_y, clampf(door_local.z, -78.0, 78.0))
 	var tween := create_tween()
 	tween.tween_property(passenger, "position", platform_position, 1.0)
@@ -452,7 +452,7 @@ func _try_board_train() -> void:
 		# Require Danny to be on one of the two raised platforms. Standing on
 		# the tracks beside a carriage is deliberately not a boarding position.
 		var on_island := absf(platform_local.x) <= 2.3
-		var on_outer := platform_local.x >= 6.5 and platform_local.x <= 17.5
+		var on_outer := platform_local.x >= 7.5 and platform_local.x <= 18.5
 		if (not on_island and not on_outer) or absf(platform_local.z) > 82.0:
 			continue
 		var side: float = -1.0 if on_island else 1.0
@@ -515,7 +515,7 @@ func _try_exit_train() -> void:
 		return
 	var platform_top_y := float(station_root.get_meta("platform_top_y", 1.37))
 	var side := _boarded_side.x
-	var exit_x := 0.0 if side < 0.0 else 12.0
+	var exit_x := 0.0 if side < 0.0 else 13.0
 	var local_exit := Vector3(exit_x, platform_top_y + 0.78, _boarded_door_z)
 	var exit_transform := station_root.global_transform * Transform3D(Basis.IDENTITY, local_exit)
 	_player.reparent(_scene_root, true)
