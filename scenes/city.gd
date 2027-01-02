@@ -183,8 +183,6 @@ func _create_urban_fill_zone(parent: Node3D, zone: Dictionary) -> int:
 			var z := center.y - dimensions.y * 0.5 + (float(row) + 0.5) * spacing
 			if _near_major_road(x, z, 12.0):
 				continue
-			if _near_registered_road(Vector2(x, z), 18.0):
-				continue
 			if _near_railway_corridor(x, z, 42.0):
 				continue
 			if _is_reserved_civic_lot(x, z):
@@ -758,8 +756,6 @@ func _create_one_district_buildings(spec: Dictionary) -> void:
 					var z := block_start_z + setback + float(row) * lot_step_z
 					if _near_local_road(x, z, center, size, road_spacing, road_width):
 						continue
-					if _near_registered_road(Vector2(x, z), 19.0):
-						continue
 					if _near_railway_corridor(x, z, 42.0):
 						continue
 					if _is_reserved_civic_lot(x, z):
@@ -958,17 +954,6 @@ func _near_major_road(x: float, z: float, clearance: float) -> bool:
 			var closest := Geometry2D.get_closest_point_to_segment(sample, route[segment_index], route[segment_index + 1])
 			if sample.distance_to(closest) < clearance + road_half_widths[route_index]:
 				return true
-	return false
-
-
-func _near_registered_road(point: Vector2, clearance: float) -> bool:
-	for road_data in _road_segments_for_rail:
-		var start: Vector2 = road_data["start"]
-		var finish: Vector2 = road_data["finish"]
-		var half_width := float(road_data["width"]) * 0.5
-		var nearest := Geometry2D.get_closest_point_to_segment(point, start, finish)
-		if point.distance_to(nearest) < clearance + half_width:
-			return true
 	return false
 
 
