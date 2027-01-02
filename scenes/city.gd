@@ -32,6 +32,8 @@ var _land_polygons: Array[PackedVector2Array] = []
 # Rail overpasses are planned from exact intersections with these segments.
 var _road_segments_for_rail: Array[Dictionary] = []
 var _rail_bridge_intervals: Array[Dictionary] = []
+var _cached_rail_route: PackedVector2Array = PackedVector2Array()
+var _rail_track_offset_cache: Dictionary = {}
 const RAIL_BASE_DECK_HEIGHT: float = 0.43
 const RAIL_BRIDGE_DECK_HEIGHT: float = 9.0
 const RAIL_RAMP_LENGTH: float = 145.0
@@ -1312,10 +1314,27 @@ func _rail_control_points() -> PackedVector2Array:
 	])
 
 
+func _rail_route_control_points() -> PackedVector2Array:
+	# Keep all 17 named station anchors unchanged. These additional coastal
+	# alignment points replace the old Colaba-to-North-Mumbai diagonal closure,
+	# which crossed the railway corridor through the western city.
+	var controls := _rail_control_points()
+	controls.append_array(PackedVector2Array([
+		Vector2(-1100, 4100),
+		Vector2(-2300, 3150),
+		Vector2(-3700, 1900),
+		Vector2(-5000, 450),
+		Vector2(-5900, -1050),
+		Vector2(-6000, -2250),
+		Vector2(-5200, -3200)
+	]))
+	return controls
+
+
 func _smooth_closed_rail_route() -> PackedVector2Array:
 	# Cubic Bezier spans with tangent-aligned handles pass through every named
-	# station control point while avoiding tight Catmull-Rom corner overshoot.
-	var controls := _rail_control_points()
+	# station control point while the west-coast closure avoids the city interior.
+	var controls := _rail_route_control_points()
 	var count := controls.size()
 	var result := PackedVector2Array()
 	for index in range(count):
@@ -1350,9 +1369,83 @@ func _smooth_closed_rail_route() -> PackedVector2Array:
 	return result
 
 
+func _get_cached_rail_route() -> PackedVector2Array:
+	if _cached_rail_route.is_empty():
+		_cached_rail_route = _smooth_closed_rail_route()
+	return _cached_rail_route
+
+
+func _get_offset_rail_route(points: PackedVector2Array, offset: float) -> PackedVector2Array:
+	var cache_key := str(snappedf(offset, 0.01))
+	if _rail_track_offset_cache.has(cache_key):
+		return _rail_track_offset_cache[cache_key]
+	if points.size() < 3:
+		return points
+	var unique_count := points.size() - 1
+	var result := PackedVector2Array()
+	for index in range(unique_count):
+		var previous := points[posmod(index - 1, unique_count)]
+		var current := points[index]
+		var following := points[(index + 1) % unique_count]
+		var incoming := (current - previous).normalized()
+		var outgoing := (following - current).normalized()
+		var normal_in := Vector2(incoming.y, -incoming.x)
+		var normal_out := Vector2(outgoing.y, -outgoing.x)
+		var miter := (normal_in + normal_out).normalized()
+		if miter.length_squared() < 0.001:
+			miter = normal_out
+		var denominator := miter.dot(normal_out)
+		if absf(denominator) < 0.5:
+			denominator = 0.5 if denominator >= 0.0 else -0.5
+		var miter_distance := clampf(offset / denominator, -absf(offset) * 2.2, absf(offset) * 2.2)
+		result.append(current + miter * miter_distance)
+	result.append(result[0])
+	_rail_track_offset_cache[cache_key] = result
+	return result
+
+
+func _sample_offset_rail_route(centerline: PackedVector2Array, offset_line: PackedVector2Array, distance: float) -> Dictionary:
+	var remaining := clampf(distance, 0.0, _rail_route_length(centerline))
+	for index in range(centerline.size() - 1):
+		var segment_length := centerline[index].distance_to(centerline[index + 1])
+		if remaining <= segment_length or index == centerline.size() - 2:
+			var t := clampf(remaining / maxf(segment_length, 0.001), 0.0, 1.0)
+			var start := offset_line[index]
+			var finish := offset_line[index + 1]
+			return {
+				"position": start.lerp(finish, t),
+				"direction": (finish - start).normalized()
+			}
+		remaining -= segment_length
+	return {"position": offset_line[0], "direction": Vector2(0.0, 1.0)}
+
+
+func get_world_rail_track_sample_at_distance(distance: float, track_offset: float) -> Dictionary:
+	var route := _get_cached_rail_route()
+	var offset_route := _get_offset_rail_route(route, track_offset)
+	return _sample_offset_rail_route(route, offset_route, distance)
+
+
+func _count_rail_route_self_intersections(points: PackedVector2Array) -> int:
+	var intersections := 0
+	var segment_count := points.size() - 1
+	for first_index in range(segment_count):
+		for second_index in range(first_index + 2, segment_count):
+			# Adjacent segments share an endpoint by design, including the loop closure.
+			if first_index == 0 and second_index == segment_count - 1:
+				continue
+			var hit: Variant = Geometry2D.segment_intersects_segment(
+				points[first_index], points[first_index + 1],
+				points[second_index], points[second_index + 1]
+			)
+			if hit is Vector2:
+				intersections += 1
+	return intersections
+
+
 func get_world_rail_routes() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	result.append({"name": "Mumbai Local", "points": _smooth_closed_rail_route(), "height": 0.85})
+	result.append({"name": "Mumbai Local", "points": _get_cached_rail_route(), "height": 0.85})
 	return result
 
 
@@ -1382,12 +1475,18 @@ func _create_transit_network() -> void:
 	var stations := get_world_rail_stations()
 	var route_data: Dictionary = routes[0]
 	var points: PackedVector2Array = route_data["points"]
+	var left_track_points := _get_offset_rail_route(points, -5.0)
+	var right_track_points := _get_offset_rail_route(points, 5.0)
+	var route_intersections := _count_rail_route_self_intersections(points)
 
 	# Detect crossings from actual road segments, not by sampling arbitrary
 	# points along the railway. The road geometry is never moved or cut.
 	_rail_bridge_intervals = _build_rail_bridge_intervals(points)
-	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Left", points, Color(0.34, 0.38, 0.42), true, -5.0)
-	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Right", points, Color(0.34, 0.38, 0.42), true, 5.0)
+	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Left", points, left_track_points, Color(0.34, 0.38, 0.42), true)
+	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Right", points, right_track_points, Color(0.34, 0.38, 0.42), true)
+	print("Mumbai Local route self-intersections: %d" % route_intersections)
+	if route_intersections > 0:
+		push_error("Mumbai Local route must not self-intersect.")
 
 	# Stations remain at street/ground level. Crossing bridges are suppressed
 	# around station approaches so the platforms and concourses stay accessible.
@@ -1523,27 +1622,10 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	station_root.set_meta("platform_top_y", platform_top_y)
 	station_root.set_meta("station_axis", direction)
 
-	# Two parallel rail alignments, each with its own platform island.
+	# The running rails, sleepers and track bed are rendered once by the shared
+	# mitered route. Do not redraw straight station-only rails over that route:
+	# duplicated pieces caused visible overlaps at both platform approaches.
 	for track_side in [-1.0, 1.0]:
-		var track_center: float = track_side * 5.0
-		for rail_x in [-1.15, 1.15]:
-			var rail_visual := MeshInstance3D.new()
-			var rail_mesh := BoxMesh.new()
-			rail_mesh.size = Vector3(0.12, 0.18, 165.0)
-			rail_visual.name = "Station_Running_Rail"
-			rail_visual.mesh = rail_mesh
-			rail_visual.position = Vector3(track_center + rail_x, rail_height + 0.02, 0.0)
-			rail_visual.material_override = _make_material(Color(0.39, 0.42, 0.44), 0.33, 0.72)
-			station_root.add_child(rail_visual)
-		var sleeper_mesh := BoxMesh.new()
-		sleeper_mesh.size = Vector3(4.5, 0.12, 0.55)
-		for sleeper_index in range(31):
-			var sleeper := MeshInstance3D.new()
-			sleeper.name = "Station_Track_Sleeper"
-			sleeper.mesh = sleeper_mesh
-			sleeper.position = Vector3(track_center, rail_height - 0.08, -82.0 + float(sleeper_index) * 5.45)
-			sleeper.material_override = _make_material(Color(0.16, 0.17, 0.17), 0.95, 0.0)
-			station_root.add_child(sleeper)
 		var platform_center: float = track_side * 12.0
 		var platform_body := StaticBody3D.new()
 		platform_body.name = "Passenger_Platform_%s" % ("East" if track_side > 0.0 else "West")
@@ -1670,6 +1752,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 		station_sign.font_size = 64
 		station_sign.pixel_size = 0.018
 		station_sign.position = Vector3(platform_center, platform_top_y + 7.2, 62.0)
+		station_sign.rotation.y = PI
 		station_sign.modulate = Color(1.0, 0.84, 0.37)
 		station_root.add_child(station_sign)
 	# Raised pedestrian footbridge at the end of the platforms.
@@ -1775,7 +1858,7 @@ func _rng_from_station_color(index: int) -> Color:
 	return palette[posmod(index, palette.size())]
 
 
-func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, rail_color: Color, add_sleepers: bool, track_offset: float) -> void:
+func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, offset_points: PackedVector2Array, rail_color: Color, add_sleepers: bool) -> void:
 	var breakpoints: Array[float] = [0.0]
 	var total_length := _rail_route_length(points)
 	var cumulative := 0.0
@@ -1800,23 +1883,18 @@ func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Arra
 		var distance_b := unique_breakpoints[index + 1]
 		if distance_b - distance_a < 1.0:
 			continue
-		var sample_a := _sample_rail_route(points, distance_a)
-		var sample_b := _sample_rail_route(points, distance_b)
+		var sample_a := _sample_offset_rail_route(points, offset_points, distance_a)
+		var sample_b := _sample_offset_rail_route(points, offset_points, distance_b)
 		var start_point: Vector2 = sample_a["position"]
 		var finish_point: Vector2 = sample_b["position"]
 		var start_height := get_world_rail_height_at_distance(distance_a)
 		var finish_height := get_world_rail_height_at_distance(distance_b)
-		_add_rail_segment_3d(parent, rail_name, start_point, finish_point, start_height, finish_height, rail_color, add_sleepers, track_offset)
+		_add_rail_segment_3d(parent, rail_name, start_point, finish_point, start_height, finish_height, rail_color, add_sleepers)
 
 
-func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, finish: Vector2, start_height: float, finish_height: float, rail_color: Color, add_sleepers: bool, track_offset: float) -> void:
-	var direction := (finish - start).normalized()
-	var lateral := Vector2(direction.y, -direction.x)
-	var offset := lateral * track_offset
-	var start_offset := start + offset
-	var finish_offset := finish + offset
-	var start_3d := Vector3(start_offset.x, start_height, start_offset.y)
-	var finish_3d := Vector3(finish_offset.x, finish_height, finish_offset.y)
+func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, finish: Vector2, start_height: float, finish_height: float, rail_color: Color, add_sleepers: bool) -> void:
+	var start_3d := Vector3(start.x, start_height, start.y)
+	var finish_3d := Vector3(finish.x, finish_height, finish.y)
 	var delta := finish_3d - start_3d
 	var length := delta.length()
 	if length < 1.0:
@@ -1896,6 +1974,14 @@ func _rail_route_length(points: PackedVector2Array) -> float:
 	for index in range(points.size() - 1):
 		total += points[index].distance_to(points[index + 1])
 	return total
+
+
+func _rail_distance_at_index(points: PackedVector2Array, route_index: int) -> float:
+	var distance := 0.0
+	var last_index := clampi(route_index, 0, points.size() - 1)
+	for index in range(last_index):
+		distance += points[index].distance_to(points[index + 1])
+	return distance
 
 
 func _sample_rail_route(points: PackedVector2Array, distance: float) -> Dictionary:
