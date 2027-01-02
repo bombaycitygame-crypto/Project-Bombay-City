@@ -17,12 +17,13 @@ var _gravity: float = 9.8
 var _character_visual: Node3D
 var _gait_phase: float = 0.0
 var _ground_probe: ShapeCast3D
+var _last_safe_position: Vector3 = Vector3(0.0, 1.0, 0.0)
 
 
 func _ready() -> void:
 	_character_visual = get_node_or_null("CharacterVisual") as Node3D
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
-	floor_snap_length = 0.8
+	floor_snap_length = 1.5
 	floor_max_angle = deg_to_rad(52.0)
 	floor_stop_on_slope = false
 	_ground_probe = ShapeCast3D.new()
@@ -31,8 +32,8 @@ func _ready() -> void:
 	_ground_probe.target_position = Vector3(0.0, -ground_probe_distance, 0.0)
 	_ground_probe.margin = 0.05
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.27
-	capsule.height = 0.18
+	capsule.radius = 0.22
+	capsule.height = 0.50
 	_ground_probe.shape = capsule
 	_ground_probe.position = Vector3(0.0, 0.06, 0.0)
 	add_child(_ground_probe)
@@ -96,6 +97,15 @@ func _physics_process(delta: float) -> void:
 				velocity.y = maxf(velocity.y, 0.0)
 
 	move_and_slide()
+
+	# Recover from rare collision seams so Danny cannot fall below the map.
+	if is_on_floor() and global_position.y > -0.25:
+		_last_safe_position = global_position
+	elif global_position.y < -2.0:
+		global_position = _last_safe_position
+		velocity = Vector3.ZERO
+		_ground_probe.force_shapecast_update()
+
 	_animate_walk_cycle(delta)
 
 
