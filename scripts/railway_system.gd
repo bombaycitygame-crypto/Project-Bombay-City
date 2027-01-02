@@ -4,10 +4,10 @@ extends Node3D
 # One six-car local train departs Central Mumbai every seven real-time minutes.
 # Press E at an open station platform to board; press E again while stopped to exit.
 
-const RAIL_HEIGHT: float = 8.0
+const RAIL_HEIGHT: float = 0.96
 const TRAIN_HEADWAY_SECONDS: float = 420.0
 const TRAIN_SPEED: float = 25.0
-const STATION_DWELL_SECONDS: float = 12.0
+const STATION_DWELL_SECONDS: float = 60.0
 const MAX_ACTIVE_TRAINS: int = 5
 const COACH_COUNT: int = 6
 const COACH_SPACING: float = 19.0
@@ -55,7 +55,7 @@ func _start_rail_service() -> void:
 	_spawn_train(11) # First playable service starts at Central Mumbai.
 	_spawn_elapsed = 0.0
 	set_process(true)
-	print("Mumbai Local service online: %d stations, six-car passenger trains, 7-minute headway. Press E at a station to board." % _stations.size())
+	print("Mumbai Local service online: %d ground-level stations, six-car passenger trains, 7-minute headway, 60-second station stops. Press E at a station to board." % _stations.size())
 
 
 func _process(delta: float) -> void:
@@ -120,6 +120,7 @@ func _advance_train(state: Dictionary, delta: float) -> void:
 			state["stopped_station"] = next_station
 			state["next_station"] = (next_station + 1) % _stations.size()
 			state["dwell"] = STATION_DWELL_SECONDS
+			_exchange_passengers(state)
 		else:
 			state["distance"] = fposmod(float(state["distance"]) + advance, _total_route_length)
 	_update_train_coaches(state)
@@ -170,6 +171,7 @@ func _create_coach(coach_index: int) -> Node3D:
 			_add_box(coach, "Window_Frame", Vector3(0.10, 1.34, 0.10), Vector3(side * 1.43, 2.48, window_z + 0.82), Color(0.18, 0.22, 0.23))
 			var passenger := MeshInstance3D.new()
 			var passenger_mesh := CapsuleMesh.new()
+			passenger.name = "Passenger_Silhouette"
 			passenger_mesh.radius = 0.17
 			passenger_mesh.height = 0.88
 			passenger.mesh = passenger_mesh
@@ -180,6 +182,7 @@ func _create_coach(coach_index: int) -> Node3D:
 			var head_mesh := SphereMesh.new()
 			head_mesh.radius = 0.14
 			head_mesh.height = 0.28
+			passenger_head.name = "Passenger_Head"
 			passenger_head.mesh = head_mesh
 			passenger_head.position = Vector3(side * 0.74, 2.48, window_z)
 			passenger_head.material_override = _material(Color(0.55, 0.35, 0.24))
@@ -223,6 +226,29 @@ func _material(color: Color, roughness: float = 0.78) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = roughness
 	return material
+
+
+func _exchange_passengers(state: Dictionary) -> void:
+	# Simulate a busy local: some riders leave and new riders board at each stop.
+	var alighted := 0
+	var boarded := 0
+	for coach_value in state["coaches"]:
+		var coach := coach_value as Node3D
+		if coach == null:
+			continue
+		for child in coach.get_children():
+			if child is MeshInstance3D and (child.name == "Passenger_Silhouette" or child.name == "Passenger_Head"):
+				var visible_now := _rng_passenger_roll() > 0.22
+				if child.visible and not visible_now:
+					alighted += 1
+				elif not child.visible and visible_now:
+					boarded += 1
+				child.visible = visible_now
+	print("Mumbai Local passenger exchange: %d boarded, %d alighted." % [boarded, alighted])
+
+
+func _rng_passenger_roll() -> float:
+	return randf()
 
 
 func _try_board_train() -> void:
@@ -283,7 +309,7 @@ func _try_exit_train() -> void:
 	var station_position: Vector2 = station["position"]
 	var exit_position := Vector3(
 		station_position.x + _boarded_side.x * 10.0,
-		RAIL_HEIGHT + 0.9,
+		1.0,
 		station_position.y + _boarded_side.y * 10.0
 	)
 	_player.reparent(_scene_root, true)
