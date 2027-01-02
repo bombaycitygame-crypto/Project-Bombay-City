@@ -107,11 +107,11 @@ func _district_specs() -> Array[Dictionary]:
 		{"name": "Andheri-Bandra", "center": Vector2(-3300, -1350), "size": Vector2(1000, 1250), "count": 400, "spacing": 30.0, "road_spacing": 110.0, "road_width": 8.0, "w_min": 12.0, "w_max": 27.0, "d_min": 11.0, "d_max": 24.0, "floors_min": 2, "floors_max": 10, "kind": "commercial"},
 		{"name": "Film City", "center": Vector2(-2000, -3000), "size": Vector2(900, 650), "count": 150, "spacing": 30.0, "road_spacing": 90.0, "road_width": 8.0, "w_min": 12.0, "w_max": 28.0, "d_min": 12.0, "d_max": 25.0, "floors_min": 1, "floors_max": 4, "kind": "studio"},
 		{"name": "Dharavi", "center": Vector2(-1800, -500), "size": Vector2(1350, 1000), "count": 900, "spacing": 22.0, "road_spacing": 75.0, "road_width": 5.0, "w_min": 7.0, "w_max": 15.0, "d_min": 7.0, "d_max": 16.0, "floors_min": 1, "floors_max": 4, "kind": "dharavi"},
-		{"name": "Mahim-Sion", "center": Vector2(-2300, 700), "size": Vector2(1050, 1100), "count": 344, "spacing": 30.0, "road_spacing": 105.0, "road_width": 8.0, "w_min": 12.0, "w_max": 25.0, "d_min": 11.0, "d_max": 23.0, "floors_min": 2, "floors_max": 9, "kind": "residential"},
+		{"name": "Mahim-Sion", "center": Vector2(-2300, 700), "size": Vector2(1050, 1100), "count": 344, "spacing": 20.0, "road_spacing": 105.0, "road_width": 8.0, "w_min": 12.0, "w_max": 25.0, "d_min": 11.0, "d_max": 23.0, "floors_min": 2, "floors_max": 9, "kind": "residential"},
 		{"name": "Central Mumbai", "center": Vector2(0, 360), "size": Vector2(2160, 2160), "count": 930, "spacing": 30.0, "road_spacing": 120.0, "road_width": 10.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 15, "kind": "commercial"},
 		{"name": "Worli-Lower Parel", "center": Vector2(250, 1900), "size": Vector2(1300, 800), "count": 250, "spacing": 32.0, "road_spacing": 115.0, "road_width": 9.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 3, "floors_max": 16, "kind": "commercial"},
 		{"name": "South Mumbai", "center": Vector2(300, 3150), "size": Vector2(1600, 1450), "count": 550, "spacing": 34.0, "road_spacing": 125.0, "road_width": 9.0, "w_min": 16.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 18, "kind": "heritage_cbd"},
-		{"name": "Colaba-Coastal", "center": Vector2(700, 4400), "size": Vector2(1000, 600), "count": 170, "spacing": 34.0, "road_spacing": 115.0, "road_width": 8.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 26.0, "floors_min": 2, "floors_max": 10, "kind": "heritage_cbd"},
+		{"name": "Colaba-Coastal", "center": Vector2(700, 4400), "size": Vector2(1000, 600), "count": 170, "spacing": 22.0, "road_spacing": 115.0, "road_width": 8.0, "w_min": 14.0, "w_max": 30.0, "d_min": 12.0, "d_max": 26.0, "floors_min": 2, "floors_max": 10, "kind": "heritage_cbd"},
 		{"name": "East Mumbai", "center": Vector2(3700, 100), "size": Vector2(1750, 1950), "count": 550, "spacing": 34.0, "road_spacing": 125.0, "road_width": 9.0, "w_min": 13.0, "w_max": 32.0, "d_min": 12.0, "d_max": 30.0, "floors_min": 2, "floors_max": 13, "kind": "industrial_residential"},
 		{"name": "Chembur-Harbour", "center": Vector2(4950, 1700), "size": Vector2(950, 1100), "count": 250, "spacing": 32.0, "road_spacing": 115.0, "road_width": 9.0, "w_min": 13.0, "w_max": 30.0, "d_min": 12.0, "d_max": 28.0, "floors_min": 2, "floors_max": 12, "kind": "industrial_residential"},
 		{"name": "Navi Mumbai", "center": Vector2(4500, -2100), "size": Vector2(1700, 1100), "count": 450, "spacing": 36.0, "road_spacing": 130.0, "road_width": 10.0, "w_min": 15.0, "w_max": 34.0, "d_min": 14.0, "d_max": 30.0, "floors_min": 3, "floors_max": 15, "kind": "modern"},
@@ -1116,7 +1116,7 @@ func _district_roof_color(kind: String, index: int) -> Color:
 func _create_additional_small_structures() -> void:
 	_create_small_cluster("Dharavi_Blue_Roof_Structures", Vector2(-3000, -500), Vector2(800, 800), 1800, 16.0, true)
 	_create_small_cluster("Central_Market_Kiosks", Vector2(1000, 650), Vector2(500, 450), 500, 20.0, false)
-	_create_small_cluster("East_Market_Shops", Vector2(4700, 900), Vector2(520, 520), 350, 24.0, false)
+	_create_small_cluster("East_Market_Shops", Vector2(5900, 800), Vector2(520, 520), 350, 24.0, false)
 	_create_small_cluster("Port_Storage_Sheds", Vector2(4550, 2500), Vector2(700, 500), 250, 30.0, false)
 	_create_small_cluster("Forest_Ranger_Huts", Vector2(-4300, 3200), Vector2(1100, 850), 100, 75.0, false)
 	print("Actual additional small structures: %d / %d requested." % [_small_structure_count, SMALL_STRUCTURE_TARGET])
@@ -1288,7 +1288,7 @@ func _create_beaches_and_coastal_details() -> void:
 # Elevated viaduct keeps the train physically separated from street traffic.
 # -----------------------------------------------------------------------------
 
-const RAIL_CURVE_SUBDIVISIONS: int = 12
+const RAIL_CURVE_SUBDIVISIONS: int = 32
 
 func _rail_control_points() -> PackedVector2Array:
 	return PackedVector2Array([
@@ -1313,27 +1313,41 @@ func _rail_control_points() -> PackedVector2Array:
 
 
 func _smooth_closed_rail_route() -> PackedVector2Array:
+	# Cubic Bezier spans with tangent-aligned handles pass through every named
+	# station control point while avoiding tight Catmull-Rom corner overshoot.
 	var controls := _rail_control_points()
 	var count := controls.size()
-	var smooth := PackedVector2Array()
+	var result := PackedVector2Array()
 	for index in range(count):
-		var p0 := controls[posmod(index - 1, count)]
-		var p1 := controls[index]
-		var p2 := controls[(index + 1) % count]
-		var p3 := controls[(index + 2) % count]
+		var previous := controls[posmod(index - 1, count)]
+		var start := controls[index]
+		var finish := controls[(index + 1) % count]
+		var following := controls[(index + 2) % count]
+		var incoming := (start - previous).normalized()
+		var outgoing := (finish - start).normalized()
+		var next_outgoing := (following - finish).normalized()
+		var start_tangent := (incoming + outgoing).normalized()
+		var finish_tangent := (outgoing + next_outgoing).normalized()
+		if start_tangent.length_squared() < 0.001:
+			start_tangent = outgoing
+		if finish_tangent.length_squared() < 0.001:
+			finish_tangent = outgoing
+		var segment_length := start.distance_to(finish)
+		var handle_length := minf(segment_length * 0.48, minf(previous.distance_to(start), finish.distance_to(following)) * 0.70)
+		var control_a := start + start_tangent * handle_length
+		var control_b := finish - finish_tangent * handle_length
 		for sample_index in range(RAIL_CURVE_SUBDIVISIONS):
 			var t := float(sample_index) / float(RAIL_CURVE_SUBDIVISIONS)
-			var t2 := t * t
-			var t3 := t2 * t
-			var point := 0.5 * (
-				(2.0 * p1)
-				+ (-p0 + p2) * t
-				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			var inverse := 1.0 - t
+			var point := (
+				(inverse * inverse * inverse) * start
+				+ (3.0 * inverse * inverse * t) * control_a
+				+ (3.0 * inverse * t * t) * control_b
+				+ (t * t * t) * finish
 			)
-			smooth.append(point)
-	smooth.append(controls[0])
-	return smooth
+			result.append(point)
+	result.append(controls[0])
+	return result
 
 
 func get_world_rail_routes() -> Array[Dictionary]:
@@ -1372,12 +1386,14 @@ func _create_transit_network() -> void:
 	# Detect crossings from actual road segments, not by sampling arbitrary
 	# points along the railway. The road geometry is never moved or cut.
 	_rail_bridge_intervals = _build_rail_bridge_intervals(points)
-	_add_rail_path(rail_root, "Mumbai_Local_Main_Line", points, Color(0.34, 0.38, 0.42), true)
+	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Left", points, Color(0.34, 0.38, 0.42), true, -5.0)
+	_add_rail_path(rail_root, "Mumbai_Local_Main_Line_Right", points, Color(0.34, 0.38, 0.42), true, 5.0)
 
 	# Stations remain at street/ground level. Crossing bridges are suppressed
 	# around station approaches so the platforms and concourses stay accessible.
 	for station in stations:
 		_create_railway_station(rail_root, station, RAIL_BASE_DECK_HEIGHT + 0.42, points)
+	print("Mumbai Local railway geometry: %d stations, two parallel running lines, matching track gauge and smooth curve." % stations.size())
 	print("Mumbai Local railway: %d ground-level stations; %d grade-separated train overpasses; existing roads left continuous." % [stations.size(), _rail_bridge_intervals.size()])
 
 
@@ -1510,7 +1526,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 	# Two parallel rail alignments, each with its own platform island.
 	for track_side in [-1.0, 1.0]:
 		var track_center: float = track_side * 5.0
-		for rail_x in [-0.72, 0.72]:
+		for rail_x in [-1.15, 1.15]:
 			var rail_visual := MeshInstance3D.new()
 			var rail_mesh := BoxMesh.new()
 			rail_mesh.size = Vector3(0.12, 0.18, 165.0)
@@ -1574,7 +1590,7 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 			passenger.name = "Waiting_Passenger_%02d_%s" % [passenger_index, ("East" if track_side > 0.0 else "West")]
 			passenger.add_to_group("station_waiting_passengers")
 			passenger.set_meta("station_name", station_name)
-			passenger.set_meta("platform_side", track_side)
+			passenger.set_meta("platform_side", -2.0 if track_side < 0.0 else 1.0)
 			passenger.set_meta("passenger_state", "waiting_on_platform")
 			passenger.position = Vector3(track_side * _rng.randf_range(9.0, 15.0), platform_top_y + 0.10, _rng.randf_range(-72.0, 72.0))
 			var body := MeshInstance3D.new()
@@ -1656,6 +1672,91 @@ func _create_railway_station(parent: Node3D, station: Dictionary, rail_height: f
 		station_sign.position = Vector3(platform_center, platform_top_y + 7.2, 62.0)
 		station_sign.modulate = Color(1.0, 0.84, 0.37)
 		station_root.add_child(station_sign)
+	# Raised pedestrian footbridge at the end of the platforms.
+	# Island passengers reach the street-side concourse without crossing either rail line.
+	var footbridge := StaticBody3D.new()
+	footbridge.name = "Station_Pedestrian_Footbridge"
+	footbridge.position = Vector3(0.0, platform_top_y + 5.0, 90.0)
+	footbridge.collision_layer = 1
+	footbridge.collision_mask = 1
+	station_root.add_child(footbridge)
+	var footbridge_shape := BoxShape3D.new()
+	footbridge_shape.size = Vector3(92.0, 0.5, 6.0)
+	var footbridge_collision := CollisionShape3D.new()
+	footbridge_collision.shape = footbridge_shape
+	footbridge.add_child(footbridge_collision)
+	var footbridge_visual := MeshInstance3D.new()
+	var footbridge_mesh := BoxMesh.new()
+	footbridge_mesh.size = footbridge_shape.size
+	footbridge_visual.mesh = footbridge_mesh
+	footbridge_visual.material_override = _make_material(Color(0.48, 0.50, 0.50), 0.88, 0.0)
+	footbridge.add_child(footbridge_visual)
+	var island_access_ramp := MeshInstance3D.new()
+	var island_ramp_mesh := BoxMesh.new()
+	island_ramp_mesh.size = Vector3(3.0, 5.2, 10.0)
+	island_access_ramp.mesh = island_ramp_mesh
+	island_access_ramp.position = Vector3(0.0, platform_top_y + 2.5, 84.0)
+	island_access_ramp.material_override = _make_material(Color(0.48, 0.50, 0.50), 0.88, 0.0)
+	station_root.add_child(island_access_ramp)
+	var street_access_ramp := MeshInstance3D.new()
+	var street_ramp_mesh := BoxMesh.new()
+	street_ramp_mesh.size = Vector3(10.0, platform_top_y + 5.0, 6.0)
+	street_access_ramp.mesh = street_ramp_mesh
+	street_access_ramp.position = Vector3(50.0, (platform_top_y + 5.0) * 0.5, 90.0)
+	street_access_ramp.material_override = _make_material(Color(0.48, 0.50, 0.50), 0.88, 0.0)
+	station_root.add_child(street_access_ramp)
+	# Shared island platform beside the inner side of the +5 m running line.
+	var island_body := StaticBody3D.new()
+	island_body.name = "Passenger_Platform_Island"
+	island_body.position = Vector3(0.0, platform_top_y - 0.25, 0.0)
+	island_body.collision_layer = 1
+	island_body.collision_mask = 1
+	station_root.add_child(island_body)
+	var island_shape := BoxShape3D.new()
+	island_shape.size = Vector3(6.5, 0.5, 165.0)
+	var island_collision := CollisionShape3D.new()
+	island_collision.shape = island_shape
+	island_body.add_child(island_collision)
+	var island_visual := MeshInstance3D.new()
+	var island_mesh := BoxMesh.new()
+	island_mesh.size = island_shape.size
+	island_visual.name = "Island_Platform_Concrete"
+	island_visual.mesh = island_mesh
+	island_visual.material_override = _make_material(Color(0.49, 0.49, 0.45), 0.94, 0.0)
+	island_body.add_child(island_visual)
+	for edge_x in [-3.05, 3.05]:
+		var island_safety := MeshInstance3D.new()
+		var island_strip := BoxMesh.new()
+		island_strip.size = Vector3(0.20, 0.045, 160.0)
+		island_safety.mesh = island_strip
+		island_safety.position = Vector3(edge_x, 0.285, 0.0)
+		island_safety.material_override = _make_material(Color(0.92, 0.69, 0.13), 0.88, 0.0)
+		island_body.add_child(island_safety)
+	for passenger_index in range(18):
+		var passenger := Node3D.new()
+		passenger.name = "Waiting_Passenger_Island_%02d" % passenger_index
+		passenger.add_to_group("station_waiting_passengers")
+		passenger.set_meta("station_name", station_name)
+		passenger.set_meta("platform_side", -1.0)
+		passenger.set_meta("passenger_state", "waiting_on_platform")
+		passenger.position = Vector3(_rng.randf_range(-1.55, 1.55), platform_top_y + 0.10, _rng.randf_range(-72.0, 72.0))
+		var passenger_body := MeshInstance3D.new()
+		var passenger_mesh := CapsuleMesh.new()
+		passenger_mesh.radius = 0.25
+		passenger_mesh.height = 1.05
+		passenger_body.mesh = passenger_mesh
+		passenger_body.position.y = 0.43
+		passenger_body.material_override = _make_material(_rng_from_station_color(passenger_index + 2), 0.85, 0.0)
+		passenger.add_child(passenger_body)
+		var passenger_head := MeshInstance3D.new()
+		var passenger_head_mesh := SphereMesh.new()
+		passenger_head_mesh.radius = 0.18
+		passenger_head_mesh.height = 0.36
+		passenger_head.mesh = passenger_head_mesh
+		passenger_head.position.y = 1.00
+		passenger_head.material_override = _make_material(Color(0.48, 0.31, 0.22), 0.9, 0.0)
+		passenger.add_child(passenger_head)
+		station_root.add_child(passenger)
 	var main_sign := Label3D.new()
 	main_sign.text = station_name.to_upper() + " LOCAL STATION"
 	main_sign.font_size = 76
@@ -1674,7 +1775,7 @@ func _rng_from_station_color(index: int) -> Color:
 	return palette[posmod(index, palette.size())]
 
 
-func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, rail_color: Color, add_sleepers: bool) -> void:
+func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Array, rail_color: Color, add_sleepers: bool, track_offset: float) -> void:
 	var breakpoints: Array[float] = [0.0]
 	var total_length := _rail_route_length(points)
 	var cumulative := 0.0
@@ -1705,12 +1806,17 @@ func _add_rail_path(parent: Node3D, rail_name: String, points: PackedVector2Arra
 		var finish_point: Vector2 = sample_b["position"]
 		var start_height := get_world_rail_height_at_distance(distance_a)
 		var finish_height := get_world_rail_height_at_distance(distance_b)
-		_add_rail_segment_3d(parent, rail_name, start_point, finish_point, start_height, finish_height, rail_color, add_sleepers)
+		_add_rail_segment_3d(parent, rail_name, start_point, finish_point, start_height, finish_height, rail_color, add_sleepers, track_offset)
 
 
-func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, finish: Vector2, start_height: float, finish_height: float, rail_color: Color, add_sleepers: bool) -> void:
-	var start_3d := Vector3(start.x, start_height, start.y)
-	var finish_3d := Vector3(finish.x, finish_height, finish.y)
+func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, finish: Vector2, start_height: float, finish_height: float, rail_color: Color, add_sleepers: bool, track_offset: float) -> void:
+	var direction := (finish - start).normalized()
+	var lateral := Vector2(direction.y, -direction.x)
+	var offset := lateral * track_offset
+	var start_offset := start + offset
+	var finish_offset := finish + offset
+	var start_3d := Vector3(start_offset.x, start_height, start_offset.y)
+	var finish_3d := Vector3(finish_offset.x, finish_height, finish_offset.y)
 	var delta := finish_3d - start_3d
 	var length := delta.length()
 	if length < 1.0:
@@ -1723,7 +1829,7 @@ func _add_rail_segment_3d(parent: Node3D, rail_name: String, start: Vector2, fin
 	parent.add_child(segment_root)
 
 	var elevated_segment := maxf(start_height, finish_height) > RAIL_BASE_DECK_HEIGHT + 0.65
-	var deck_width := 6.2 if elevated_segment else 4.6
+	var deck_width := 4.6
 	var deck := StaticBody3D.new()
 	deck.name = rail_name + ("_Overpass_Deck" if elevated_segment else "_Ground_Track_Bed")
 	segment_root.add_child(deck)
@@ -1830,7 +1936,7 @@ func _create_civic_landmarks_and_special_districts() -> void:
 	_add_special_solid(special_root, "Navi_Mumbai_IT_Tower_Two", Vector3(5000, 0.0, -1800), Vector3(48, 82, 48), Color(0.55, 0.65, 0.70))
 	_add_special_solid(special_root, "East_Industrial_Warehouse", Vector3(5350, 0.0, 1650), Vector3(145, 18, 85), Color(0.57, 0.57, 0.52))
 	_add_special_solid(special_root, "Film_City_Sound_Stage_A", Vector3(-2050, 0.0, -2850), Vector3(100, 16, 72), Color(0.43, 0.45, 0.45))
-	_add_special_solid(special_root, "Film_City_Sound_Stage_B", Vector3(-1900, 0.0, -3000), Vector3(85, 14, 65), Color(0.50, 0.48, 0.43))
+	_add_special_solid(special_root, "Film_City_Sound_Stage_B", Vector3(-1700, 0.0, -3150), Vector3(85, 14, 65), Color(0.50, 0.48, 0.43))
 	_add_special_solid(special_root, "West_Coast_Hotel", Vector3(-5200, 0.0, -1550), Vector3(58, 34, 65), Color(0.74, 0.67, 0.55))
 	_add_special_solid(special_root, "West_Coast_Club_One", Vector3(-5050, 0.0, -1450), Vector3(42, 14, 38), Color(0.30, 0.23, 0.37))
 	_add_special_solid(special_root, "West_Coast_Club_Two", Vector3(-4950, 0.0, -1550), Vector3(38, 12, 34), Color(0.32, 0.20, 0.29))
