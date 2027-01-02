@@ -375,7 +375,7 @@ func _start_alighting_passenger(passenger: Node3D, coach: Node3D, station_root: 
 	passenger.global_position = door_world
 	passenger.set_meta("passenger_state", "alighting")
 	var door_local := station_root.to_local(door_world)
-	var platform_position := Vector3(side * 6.0, platform_top_y + 0.58, clampf(door_local.z, -66.0, 66.0))
+	var platform_position := Vector3(side * 6.0, platform_top_y, clampf(door_local.z, -66.0, 66.0))
 	var tween := create_tween()
 	tween.tween_property(passenger, "position", platform_position, 1.0)
 	tween.tween_callback(Callable(self, "_walk_alighting_passenger_to_ramp").bind(passenger, station_root, side, platform_top_y))
@@ -385,9 +385,9 @@ func _walk_alighting_passenger_to_ramp(passenger: Node3D, station_root: Node3D, 
 	if not is_instance_valid(passenger) or not is_instance_valid(station_root):
 		return
 	var tween := create_tween()
-	tween.tween_property(passenger, "position", Vector3(side * 12.5, platform_top_y + 0.58, 54.0), 1.2)
-	tween.tween_property(passenger, "position", Vector3(side * 29.0, 0.58, 54.0), 2.2)
-	tween.tween_property(passenger, "position", Vector3(side * 39.0, 0.58, 76.0), 1.6)
+	tween.tween_property(passenger, "position", Vector3(side * 12.5, platform_top_y, 54.0), 1.2)
+	tween.tween_property(passenger, "position", Vector3(side * 29.0, 0.0, 54.0), 2.2)
+	tween.tween_property(passenger, "position", Vector3(side * 39.0, 0.0, 76.0), 1.6)
 	tween.tween_callback(Callable(self, "_finish_alighting_passenger").bind(passenger))
 
 
